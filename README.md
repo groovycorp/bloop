@@ -24,7 +24,7 @@ claude
 Then inside Claude Code
 
 ```
-/plugin marketplace add chai-rs/bloop
+/plugin marketplace add groovycorp/bloop
 /plugin install bloop@bloop
 ```
 
