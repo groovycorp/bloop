@@ -28,7 +28,7 @@ Show the user the list of what will be set up before asking anything.
 
 Before your first question, read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` in full. In short: menus and reports are markdown tables, never inside a code block.
 
-Before writing any file, read `references/markers.md` in full. In short: what guardrails writes is wrapped in `bloop:managed <key>` markers, a rerun replaces the block between them, and anything without markers is never touched, only reported.
+Before writing any file, read `references/markers.md` in full. In short: what guardrails writes is wrapped in `bloop:managed <key>` markers, a rerun replaces the block between them only when `bin/managed status` says nobody changed it, and anything without markers is never touched, only reported.
 
 Talk to the user in the language the user writes in. Everything written to disk is English.
 

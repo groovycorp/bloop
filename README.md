@@ -103,6 +103,7 @@ bin/fuzz-due                     says whether fuzz-swarm should run now, by the 
 bin/doctor                       checks the plugin version, tools, config, ARCHITECTURE.md, .gitignore, issues and docs. Reads only
 bin/rule-check                   proves a project rule: its bad example fails the check, its good one passes. --agents lists rules in AGENTS.md
 bin/metrics                      DORA and our own numbers, read from the issue folders
+bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
 agents/reviewer-security.md      box 5 Review: auth, untrusted input, secrets, money
