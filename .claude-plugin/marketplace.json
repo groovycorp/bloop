@@ -1,7 +1,7 @@
 {
   "name": "bloop",
   "owner": {
-    "name": "chai-rs"
+    "name": "groovycorp"
   },
   "metadata": {
     "description": "A six-box SDLC for AI agents",

@@ -47,7 +47,7 @@ trap 'rm -f "$TMP"' EXIT
 if [ "$OFFLINE" = 0 ]; then
   REPO=$(tr -d '\n ' < "$HOME/.claude/plugins/known_marketplaces.json" 2>/dev/null \
     | sed -n 's/.*"bloop":{"source":{"source":"github","repo":"\([^"]*\)".*/\1/p')
-  [ -n "$REPO" ] || REPO=chai-rs/bloop
+  [ -n "$REPO" ] || REPO=groovycorp/bloop
   LATEST=$(git ls-remote "https://github.com/$REPO" HEAD 2>/dev/null | cut -c1-12)
 fi
 
