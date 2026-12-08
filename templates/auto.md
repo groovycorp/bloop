@@ -1,4 +1,3 @@
-WAITING: merge fix/2026-11-25-refresh-race into main? trustLevel is trusted, so a merge waits for a person
 STOPPED: waiting
 
 ## Runs
@@ -25,8 +24,22 @@ Every question `loop.trustLevel` answered instead of a person, so nothing it dec
 | 2026-11-25T11:50Z | trusted | review | Mark the PR ready? | yes |
 | 2026-11-25T12:00Z | trusted | deliver | Push the synced branch? | yes |
 
+## Answered by mode
+
+Every question `brainrod` or `bypass` answered, with why. Empty in `normal` mode. `references/modes.md` says what a mode answers.
+
+| when | mode | skill | question | answer | why |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-25T13:00Z | bypass | plan | Free accounts can export? | no | The pricing page sells export as a paid feature |
+
+## Notices
+
+What `brainrod` did without asking that a person should still know. One line each.
+
+- 2026-11-25T13:10Z · RISK: high merged · 2026-11-25-refresh-race · token refresh now retries once
+
 ## Stops
 
 One line each time a run ended, newest last. The reason is one of `done` `waiting` `broken` `stall` `budget` `user`.
 
-- 2026-11-25T12:00Z · waiting · deliver asked: merge fix/2026-11-25-refresh-race into main? trustLevel is trusted, so a merge waits for a person
+- 2026-11-25T12:00Z · waiting · deliver asked qa/01: merge fix/2026-11-25-refresh-race into main? trustLevel is trusted, so a merge waits for a person

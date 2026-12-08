@@ -73,6 +73,8 @@ An empty rollback section means nobody knows how to undo this. Say that to the u
 
 **`RISK: high` is refused whatever the config says.** It is a floor, not a setting.
 
+**A mode replaces this table.** When `/bloop:auto` passes `mode brainrod answers: merge` or `mode bypass answers: merge`, the only conditions are the gate after the sync and the approver's decision, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. Merge with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as <mode>`. In `brainrod`, `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode <mode>` under `## Why this merged without asking`.
+
 Write the four answers into `## Why this merged without asking`. On a no, that heading comes out and the reason goes in the report instead.
 
 ## Step 3 · Push, then merge
@@ -118,13 +120,15 @@ With no deploy at all, `STATUS` stays `MERGED`. That is an honest end state, not
 
 ### Refresh the product docs
 
-When the project has product docs, their capabilities, journeys and changelog just changed. Rewrite only the blocks a script owns:
+The capabilities, journeys and changelog just changed. Follow `${CLAUDE_PLUGIN_ROOT}/references/product-docs.md`:
 
-```bash
-"$CLAUDE_PLUGIN_ROOT/bin/docs"
-```
+| What you find | What to do |
+| --- | --- |
+| No `ARCHITECTURE.md` | Skip it and say nothing |
+| No `docs/product/`, or a page it gives you is missing, such as the guide for a journey this merge made live | **Write** those pages |
+| Anything else | **Refresh**: `"$CLAUDE_PLUGIN_ROOT/bin/docs"`, then `bin/docs --check` |
 
-It exits 1 with "does not exist yet" on a project without docs. That is not a failure: say nothing and carry on. When it names files it refreshed, say which ones, and that they wait to be committed with the next change. Never commit them to the base branch yourself.
+Say which files changed, and that they wait to be committed with the next change. Never commit them to the base branch yourself.
 
 Run it after the merge and again after a deploy, because each one moves a capability: merged first, live after.
 

@@ -62,7 +62,7 @@ These you never run. Name who does it:
 | Finding | Who fixes it |
 | --- | --- |
 | A config key renamed or missing | The user edits `.bloop/config.json`, or `/bloop:guardrails` rewrites that section |
-| `ARCHITECTURE.md` lacks a section | `/bloop:docs` or `/bloop:report` ask for it before they write. `/bloop:init` asks on a new project |
+| `ARCHITECTURE.md` lacks a section | `/bloop:serve` or `/bloop:report` ask for it before they write. `/bloop:init` asks on a new project |
 | Issues without a `KIND` line | The user, or `/bloop:backlog` when it next touches them. An issue `fuzz-swarm`, `watch` or `debug` opened is `KIND: bug` |
 | A tool missing from `PATH` | The user installs it |
 | Broken issues, closed issues not archived | `/bloop:board` lists them with what to run · `bin/archive` |

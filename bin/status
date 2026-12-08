@@ -3,7 +3,7 @@
 #
 # What the system can do right now, read from files only. For each functional
 # requirement and each journey in ARCHITECTURE.md, whether a person can use it
-# today. /bloop:docs and /bloop:report print what this says, never their own guess.
+# today. /bloop:serve, /bloop:deliver and /bloop:report print what this says, never their own guess.
 #
 #   bin/status     JSON to stdout, one summary line to stderr
 #

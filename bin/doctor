@@ -108,13 +108,13 @@ if git remote get-url origin >/dev/null 2>&1; then
     check tools gh warn "The repo has an origin but gh is not installed. build cannot open a PR, and deliver merges locally" "Install the GitHub CLI"
   fi
 fi
-if [ -d docs/product ] || [ -d .bloop/docs-site ]; then
+if [ -d docs/product ] || [ -d .bloop/serve ]; then
   if has node; then
     major=$(node -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/')
-    [ "${major:-0}" -ge 20 ] && check tools node ok "Node.js $(node -v) for the docs preview" \
-      || check tools node warn "Node.js $(node -v) is older than 20, which the docs preview needs" "Install Node.js 20 or newer"
+    [ "${major:-0}" -ge 20 ] && check tools node ok "Node.js $(node -v) for /bloop:serve" \
+      || check tools node warn "Node.js $(node -v) is older than 20, which /bloop:serve needs" "Install Node.js 20 or newer"
   else
-    check tools node warn "The project has product docs, but Node.js is not installed, so /bloop:docs --serve cannot run" "Install Node.js 20 or newer"
+    check tools node warn "The project has product docs, but Node.js is not installed, so /bloop:serve cannot run" "Install Node.js 20 or newer"
   fi
 fi
 # The tools the config says checks.sh uses
@@ -169,7 +169,7 @@ fi
 if [ -f ARCHITECTURE.md ]; then
   for h in 'What makes it different' 'Goals' 'Journeys'; do
     grep -q "^## $h\$" ARCHITECTURE.md || check architecture "$(printf '%s' "$h" | tr ' A-Z' '-a-z')" warn \
-      "ARCHITECTURE.md has no \"## $h\" section, which /bloop:docs and /bloop:report read" "Run /bloop:docs or /bloop:report, which ask for it, or /bloop:init"
+      "ARCHITECTURE.md has no \"## $h\" section, which /bloop:serve and /bloop:report read" "Run /bloop:serve or /bloop:report, which ask for it, or /bloop:init"
   done
   NFR=$("$BIN/status" 2>/dev/null | grep -c '"id": "FR-') || :
   [ "${NFR:-0}" -gt 0 ] && check architecture requirements ok "bin/status reads $NFR requirements" \
@@ -180,7 +180,7 @@ fi
 need_ignore() { [ -e "$1" ] && ! grep -qxF "$1/" .gitignore 2>/dev/null && check gitignore "$1" warn "$1/ exists but is not in .gitignore, so it can land in a commit" "Add the line $1/ to .gitignore"; }
 need_ignore .worktrees
 need_ignore .bloop/board
-need_ignore .bloop/docs-site
+need_ignore .bloop/serve
 
 # --- issues ------------------------------------------------------------------------
 if [ -x "$BIN/job" ] && [ -f "$CONFIG" ]; then
@@ -219,11 +219,11 @@ fi
 # --- docs --------------------------------------------------------------------------
 if [ -d docs/product ]; then
   if "$BIN/docs" --check >/dev/null 2>&1; then check docs current ok "Product docs are current"
-  else check docs current warn "Product docs have a stale block or a leftover placeholder" "/bloop:docs --refresh, then bin/docs --check"; fi
+  else check docs current warn "Product docs have a stale block or a leftover placeholder" "/bloop:serve refreshes them, or bin/docs then bin/docs --check"; fi
 fi
-if [ -f .bloop/docs-site/.bloop-template ]; then
-  STAMP=$(find "$PLUGIN/templates/docs-site" -type f -exec cksum {} + 2>/dev/null | sort | cksum | cut -d' ' -f1)
-  [ "$(cat .bloop/docs-site/.bloop-template)" = "$STAMP" ] || check docs preview info "The docs preview was built from an older template" "/bloop:docs --serve copies the new one and reinstalls"
+if [ -f .bloop/serve/.bloop-template ]; then
+  STAMP=$(find "$PLUGIN/templates/serve" -type f -exec cksum {} + 2>/dev/null | sort | cksum | cut -d' ' -f1)
+  [ "$(cat .bloop/serve/.bloop-template)" = "$STAMP" ] || check docs preview info "The /bloop:serve site was built from an older template" "/bloop:serve copies the new one and reinstalls"
 fi
 
 printf '[\n%s\n]\n' "$OUT"

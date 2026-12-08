@@ -1,16 +1,17 @@
 #!/bin/sh
-# bloop · bin/docs-site
+# bloop · bin/serve
 #
-# Prepares a Fumadocs site that previews the product docs, for /bloop:docs --serve.
-# The site lives in .bloop/docs-site/, gitignored, and reads the docs where they
-# are, so an edit shows on the next reload. It is a preview, not the project's site.
+# Prepares bloop's local web app for /bloop:serve: the product docs, a board of the
+# issues, and the questions agents are waiting on, with a form to answer them.
+# The app lives in .bloop/serve/, gitignored, and reads the project where it is, so
+# an edit shows on the next reload. It listens on 127.0.0.1 only, because the Q&A
+# page writes answers into the issue files.
 #
-#   bin/docs-site          prepare it, then print JSON: where it is and how to run it
-#   bin/docs-site --run    prepare it, then run the dev server in the foreground
-#
-# When docs.serveCommand is set in .bloop/config.json, the project has a site of its
-# own. This prints that command and prepares nothing.
+#   bin/serve          prepare it, then print JSON: where it is and how to run it
+#   bin/serve --run    prepare it, then run the dev server in the foreground
 set -u
+
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
 
 ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
@@ -20,7 +21,7 @@ RUN=0
 case "${1:-}" in
   --run) RUN=1 ;;
   '') ;;
-  *) printf 'usage: bin/docs-site [--run]\n' >&2; exit 64 ;;
+  *) printf 'usage: bin/serve [--run]\n' >&2; exit 64 ;;
 esac
 
 docs_key() {
@@ -29,34 +30,29 @@ docs_key() {
 }
 DIR=$(docs_key dir); [ -n "$DIR" ] || DIR=docs/product
 PORT=$(docs_key port); [ -n "$PORT" ] || PORT=4000
-OWN=$(docs_key serveCommand)
 
-if [ -n "$OWN" ]; then
-  printf '{"own":true,"command":"%s"}\n' "$OWN"
-  exit 0
-fi
+command -v node >/dev/null 2>&1 || { printf 'bloop: the app needs Node.js 20 or newer, and node is not installed\n' >&2; exit 1; }
 
-[ -d "$DIR" ] || { printf 'bloop: %s does not exist yet, run /bloop:docs first\n' "$DIR" >&2; exit 1; }
-command -v node >/dev/null 2>&1 || { printf 'bloop: the preview needs Node.js 20 or newer, and node is not installed\n' >&2; exit 1; }
+SITE=.bloop/serve
+TEMPLATE="$HERE/../templates/serve"
 
-SITE=.bloop/docs-site
-TEMPLATE="$(cd "$(dirname "$0")/.." && pwd)/templates/docs-site"
-
-# A preview must never land in a commit
+# The app must never land in a commit
 if ! grep -qxF "$SITE/" .gitignore 2>/dev/null; then
   printf '%s/\n' "$SITE" >> .gitignore
   printf 'bloop: added %s/ to .gitignore\n' "$SITE" >&2
 fi
 
-# Copy the template again whenever the plugin's copy changed, keeping node_modules
+# Copy the template again whenever the plugin's copy changed. Clear the old copy
+# first, keeping node_modules, so a file the new template dropped cannot linger.
 STAMP=$(find "$TEMPLATE" -type f -exec cksum {} + 2>/dev/null | sort | cksum | cut -d' ' -f1)
 FRESH=0
 if [ "$(cat "$SITE/.bloop-template" 2>/dev/null)" != "$STAMP" ]; then
   FRESH=1
   mkdir -p "$SITE"
+  find "$SITE" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
   cp -R "$TEMPLATE/." "$SITE/"
   printf '%s\n' "$STAMP" > "$SITE/.bloop-template"
-  printf 'bloop: copied the preview site into %s\n' "$SITE" >&2
+  printf 'bloop: copied the app into %s\n' "$SITE" >&2
 fi
 
 TITLE=$(sed -n 's/^# //p' ARCHITECTURE.md 2>/dev/null | head -1)
@@ -67,22 +63,23 @@ OPENAPI=$(tr -d '\n' < .bloop/config.json 2>/dev/null \
 [ -n "$OPENAPI" ] || OPENAPI=openapi.yaml
 OPENAPI=${OPENAPI#./}
 {
+  printf 'BLOOP_ROOT=%s\n' "$ROOT"
+  printf 'BLOOP_BIN=%s\n' "$HERE"
   printf 'BLOOP_DOCS_DIR=%s/%s\n' "$ROOT" "$DIR"
-  printf 'BLOOP_DOCS_TITLE=%s\n' "${TITLE:-Docs}"
-  printf 'BLOOP_DOCS_PORT=%s\n' "$PORT"
+  printf 'BLOOP_TITLE=%s\n' "${TITLE:-bloop}"
   [ -f "$OPENAPI" ] && printf 'BLOOP_OPENAPI=%s/%s\n' "$ROOT" "$OPENAPI"
 } > "$SITE/.env.local"
 
 # Install on the first run, and again whenever a new template may bring new packages
 if [ ! -d "$SITE/node_modules" ] || [ "$FRESH" = 1 ]; then
-  printf 'bloop: installing the preview site. The first time takes a minute\n' >&2
+  printf 'bloop: installing the app. The first time takes a minute\n' >&2
   (cd "$SITE" && npm install --no-audit --no-fund --loglevel=error) >&2 \
     || { printf 'bloop: npm install failed in %s\n' "$SITE" >&2; exit 1; }
 fi
 
 if [ "$RUN" = 1 ]; then
-  cd "$SITE" && BLOOP_DOCS_PORT=$PORT exec npm run dev
+  cd "$SITE" && BLOOP_PORT=$PORT exec npm run dev
 fi
 
-printf '{"own":false,"site":"%s","docs":"%s","port":%s,"url":"http://localhost:%s/docs","command":"npm --prefix %s run dev"}\n' \
-  "$SITE" "$DIR" "$PORT" "$PORT" "$SITE"
+printf '{"site":"%s","docs":"%s","port":%s,"url":"http://127.0.0.1:%s/","command":"BLOOP_PORT=%s npm --prefix %s run dev"}\n' \
+  "$SITE" "$DIR" "$PORT" "$PORT" "$PORT" "$SITE"

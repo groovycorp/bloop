@@ -2,8 +2,11 @@
 # bloop · bin/sign
 #
 # Writes a person's signature into an issue, so an approval given by a person
-# reaches the files and the hooks that wait for it. Only /bloop:sign runs this,
-# and only a person can start /bloop:sign. An agent never runs it on its own.
+# reaches the files and the hooks that wait for it. /bloop:sign runs this, and
+# so does the issue page of /bloop:serve when a person presses its button. Only
+# a person starts either. An agent never runs it on its own, except with --as
+# inside a brainrod or bypass run that a person started. references/modes.md
+# says when.
 #
 #   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
 #   bin/sign <issue-id> plan                 APPROVED: yes in spec.md
@@ -14,8 +17,11 @@
 #                                            <path> is relative to the repo root and may be a
 #                                            pattern such as db/migrations/*
 #
-# The name signed is git config user.name. Every signature also goes into the
-# issue's signatures.md, with the time and the hash of the file as it was signed.
+# The name signed is git config user.name. When that is empty, --by <name> gives
+# the name the person typed, and the signature says it was typed. With a git
+# name set, --by is refused, so nobody signs as someone else. Every signature
+# also goes into the issue's signatures.md, with the time and the hash of the
+# file as it was signed.
 set -u
 
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
@@ -23,11 +29,29 @@ ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
 cd "$ROOT" || exit 1
 
-usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N]\n' >&2; exit 64; }
+usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as brainrod|bypass] [--by <name>]\n' >&2; exit 64; }
 [ $# -ge 2 ] || usage
 ISSUE=$1
 WHAT=$2
 shift 2
+
+# --as signs for a mode a person started, never for a person. --by names a
+# person who has no git user name. Both can sit anywhere after the kind, so
+# they are taken out before the kind reads its own
+AS=''
+BY=''
+n=$#
+while [ "$n" -gt 0 ]; do
+  a=$1; shift; n=$((n - 1))
+  case "$a" in
+    --as|--by)
+      [ "$n" -gt 0 ] || usage
+      if [ "$a" = --as ]; then AS=$1; else BY=$(printf '%s' "$1" | tr -d '\000-\037\177\\' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'); fi
+      shift; n=$((n - 1)) ;;
+    *) set -- "$@" "$a" ;;
+  esac
+done
+case "$AS" in ''|brainrod|bypass) ;; *) printf 'bloop: --as takes brainrod or bypass\n' >&2; exit 64 ;; esac
 
 CONFIG=.bloop/config.json
 [ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }
@@ -38,7 +62,12 @@ DIR="$ISSUES_DIR/$ISSUE"
 [ -d "$DIR" ] || { printf 'bloop: no issue named %s\n' "$ISSUE" >&2; exit 1; }
 
 NAME=$(git config user.name)
-[ -n "$NAME" ] || { printf 'bloop: git config user.name is empty, so there is no name to sign with\n' >&2; exit 1; }
+if [ -n "$NAME" ] && [ -n "$BY" ]; then
+  printf 'bloop: git config user.name is %s, so the signature carries that name and --by is not taken\n' "$NAME" >&2; exit 64
+fi
+[ -n "$NAME" ] || [ -z "$BY" ] || NAME="$BY (typed, no git user.name)"
+[ -n "$NAME" ] || { printf 'bloop: git config user.name is empty, so there is no name to sign with. Pass the name the person types with --by\n' >&2; exit 1; }
+[ -z "$AS" ] || NAME="mode $AS, run by $NAME"
 NOW=$(date -u '+%Y-%m-%dT%H:%MZ')
 
 log() {
