@@ -79,7 +79,12 @@ ROWS=$(
     [ -d "$d/review" ] && rounds=$(find "$d/review" -maxdepth 1 -type d -name 'round-*' 2>/dev/null | wc -l | tr -d ' ')
 
     misses=0
-    [ -f "$d/build.md" ] && misses=$(grep -c '^- `\[must\]`' "$d/build.md" 2>/dev/null) || :
+    # Every bullet under the heading is a miss, whatever words it starts with.
+    # Lines still holding the template's <the finding> are not real misses.
+    [ -f "$d/build.md" ] && misses=$(awk '
+      /^## / { inside = ($0 == "## Why the gate missed this"); next }
+      inside && /^- / && !/<the finding>/ { n++ }
+      END { print n + 0 }' "$d/build.md" 2>/dev/null) || :
     [ -n "$misses" ] || misses=0
 
     retro=no

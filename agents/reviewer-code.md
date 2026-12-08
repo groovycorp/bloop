@@ -35,7 +35,7 @@ Rate 0 to 4. Severity combines how often it is hit, how hard it is to get past, 
 
 0 not a problem, not written down · 1 cosmetic and 2 minor are `[should]` · 3 major and 4 cannot-ship are `[must]`
 
-`VERDICT: CHANGES` needs at least one `[must]`.
+`VERDICT: CHANGES` needs at least one `[must]`. The first line is `VERDICT: PASS` or `VERDICT: CHANGES`, spelled exactly so. No other word: `APPROVE` belongs to the approver, and `bin/job` holds the round on any other line until this lens runs again.
 
 ## Every finding carries proof
 

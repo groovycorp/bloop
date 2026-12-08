@@ -32,6 +32,8 @@ Rate 0 to 4. Severity combines how often a person hits it, how hard it is to get
 
 0 is not written down · 1 and 2 are `[should]` · 3 and 4 are `[must]` · `VERDICT: CHANGES` needs at least one `[must]`
 
+The first line is `VERDICT: PASS` or `VERDICT: CHANGES`, spelled exactly so. No other word: `APPROVE` belongs to the approver, and `bin/job` holds the round on any other line until this lens runs again.
+
 A pile of `[should]` items is a note to the builder, not a blocker. Resist turning taste into a blocker.
 
 ## Every finding carries proof

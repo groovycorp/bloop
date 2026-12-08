@@ -231,7 +231,7 @@ The shape is `<type>/<issue-id>`, such as `feat/2026-11-24-bulk-order`.
 
 | On | Hook | What it does | Why |
 | --- | --- | --- | --- |
-| ✓ | `PreToolUse` | Blocks edits to protected paths | Stops edits to generated code, or to a contract that needs review |
+| ✓ | `PreToolUse` | Blocks edits to protected paths, unless a person grants one with `/bloop:sign` | Stops edits to generated code, or to a contract that needs review |
 | ✓ | `PostToolUse` | Regenerates types when `openapi.yaml` changes | Types and contract can never drift |
 | ✗ | `PostToolUse` | Formats the file just edited | Off by default, because it can overwrite what the agent did |
 | ✓ | `SessionStart` | Injects the project's rules | A new session knows the architecture without being told |

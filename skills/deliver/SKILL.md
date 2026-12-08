@@ -14,7 +14,7 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 1. **The gate runs again after the sync, never before it.** The base moved while review was happening. A gate that passed on the old base proves nothing about the new one
 2. **Never force-push the base branch.** A rebase force-pushes the issue's own branch and nothing else
 3. **Never deploy or roll back without the user saying so in this session.** Not at any `trustLevel`. `deliver.deployCommand` records the command. It does not grant permission
-4. **Never write `APPROVED-BY` and never raise `loop.trustLevel`.** Those are a human's signature, the same rule as `CONFIRMED`
+4. **Never write `APPROVED-BY` and never raise `loop.trustLevel`.** Those are a human's signature, the same rule as `CONFIRMED`. A person writes `APPROVED-BY` by typing `/bloop:sign <issue-id> merge`
 5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
@@ -89,7 +89,9 @@ Both reach outside this machine, so both are separate calls.
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge
 ```
 
-With all five conditions met, run it and report. Otherwise ask first, in one sentence naming the condition that failed.
+With all five conditions met, run it and report. Otherwise do not run it yourself, and do not ask for a yes in chat: the session's permission check refuses `--merge` after a chat yes anyway. Name the condition that failed in one sentence, then tell the person to type `/bloop:sign <issue-id> merge`. That signs `decision.md` and runs the merge with their permission. Stop there.
+
+When `signatures.md` already has a `merged` line from `/bloop:sign`, the merge happened. Do not run `--merge` again. Read the merge commit from the base branch, set the three lines below, and go on to step 4.
 
 It uses `gh pr merge` with `git.mergeStyle` when there is an origin and `gh` is installed, and merges locally with `--no-ff` otherwise. A local merge is a normal outcome on a project with no remote, not a fallback to apologise for.
 

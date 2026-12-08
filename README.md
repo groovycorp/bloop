@@ -80,6 +80,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:report        how the work is going, with numbers. --proposal adds the decisions to make
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
+/bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
 
 `init` reads the repo before asking anything. If the repo already has something set up, it skips that part and reports what is left.
@@ -91,7 +92,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 .claude-plugin/marketplace.json  lets you install it from your own machine
 bin/detect                       reads the repo, returns JSON: what exists, what is missing, where to start
 bin/job                          reads .bloop/issues/, returns JSON: which box each issue is in and which skill runs next. --board builds the board view, --next names the issue auto takes
-bin/work                         creates the worktree and branch <type>/<issue-id>
+bin/work                         creates the worktree and branch <type>/<issue-id>, or <type>/<issue-id>-2 when the first one already landed
 bin/gate                         runs checks.sh and keeps the raw output as evidence
 bin/trust                        measures the revert rate over two windows. --for trusted or autonomous says whether that level's bar is met
 bin/ship                         box 6 Deliver's lever: sync, re-gate, push, merge
@@ -103,6 +104,8 @@ bin/fuzz-due                     says whether fuzz-swarm should run now, by the 
 bin/doctor                       checks the plugin version, tools, config, ARCHITECTURE.md, .gitignore, issues and docs. Reads only
 bin/rule-check                   proves a project rule: its bad example fails the check, its good one passes. --agents lists rules in AGENTS.md
 bin/metrics                      DORA and our own numbers, read from the issue folders
+bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
+bin/sign                         records a person's signature: restate, plan, merge, or a write to a protected path. Only /bloop:sign runs it
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
 agents/reviewer-security.md      box 5 Review: auth, untrusted input, secrets, money

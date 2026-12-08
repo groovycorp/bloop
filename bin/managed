@@ -1,0 +1,97 @@
+#!/bin/sh
+# bloop · bin/managed
+#
+# Tells a guardrails rerun which bloop:managed blocks a person changed since
+# bloop wrote them, so an edit inside a block is never replaced in silence.
+# A block counts as bloop's text only while its hash matches the one recorded
+# when bloop last wrote it.
+#
+#   bin/managed status [file...]    one line per block: clean, edited or unrecorded,
+#                                   then the file and the key. No file: every file git sees
+#                                   that holds a block
+#   bin/managed record <file> <key> store the block's hash, right after bloop writes it
+#                                   or after a person settles an edited block
+#   bin/managed body <file> <key>   print what sits between the block's markers
+#
+#   clean       bloop's text, as recorded. A rerun may replace it
+#   edited      changed since it was recorded. Show the diff and ask, never replace
+#   unrecorded  written before records existed. Compare it with what bloop would
+#               write now: the same text gets recorded, anything else is an edit
+#
+# Records live in .bloop/managed.tsv: file, key and hash, tab separated.
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  printf 'bloop: this is not a git repo\n' >&2; exit 1
+}
+cd "$ROOT" || exit 1
+RECORDS=.bloop/managed.tsv
+
+# A marker is the word, a space, the key, then anything but more of a key:
+# "# bloop:managed checks", "<!-- bloop:end agents -->", "/* bloop:end boundary-rules */"
+body() {
+  awk -v k="$2" '
+    function mark(line, word,   i, c) {
+      i = index(line, word " " k)
+      if (!i) return 0
+      c = substr(line, i + length(word) + 1 + length(k), 1)
+      return c !~ /[a-z0-9-]/
+    }
+    inside && mark($0, "bloop:end") { exit }
+    inside { print }
+    !inside && mark($0, "bloop:managed") { inside = 1 }
+  ' "$1"
+}
+
+keys() {
+  sed -n 's/.*bloop:managed \([a-z0-9-][a-z0-9-]*\).*/\1/p' "$1"
+}
+
+hash() { body "$1" "$2" | git hash-object --stdin; }
+
+recorded() {
+  [ -f "$RECORDS" ] || return 0
+  awk -F '\t' -v f="$1" -v k="$2" '$1 == f && $2 == k { h = $3 } END { print h }' "$RECORDS"
+}
+
+need_block() {
+  [ -f "$1" ] || { printf 'bloop: no file %s\n' "$1" >&2; exit 1; }
+  keys "$1" | grep -qx "$2" || { printf 'bloop: %s has no bloop:managed %s block\n' "$1" "$2" >&2; exit 1; }
+}
+
+case "${1:-}" in
+  status)
+    shift
+    if [ $# -eq 0 ]; then
+      set -- $(git grep -l --untracked 'bloop:managed' -- . ':!.bloop/managed.tsv' 2>/dev/null)
+    fi
+    for f in "$@"; do
+      [ -f "$f" ] || { printf 'bloop: no file %s\n' "$f" >&2; continue; }
+      for k in $(keys "$f"); do
+        was=$(recorded "$f" "$k")
+        if [ -z "$was" ]; then printf 'unrecorded\t%s\t%s\n' "$f" "$k"
+        elif [ "$was" = "$(hash "$f" "$k")" ]; then printf 'clean\t%s\t%s\n' "$f" "$k"
+        else printf 'edited\t%s\t%s\n' "$f" "$k"
+        fi
+      done
+    done ;;
+  record)
+    [ $# -eq 3 ] || { printf 'usage: bin/managed record <file> <key>\n' >&2; exit 64; }
+    need_block "$2" "$3"
+    h=$(hash "$2" "$3")
+    mkdir -p "$(dirname "$RECORDS")"
+    touch "$RECORDS"
+    tmp=$(mktemp) || exit 1
+    awk -F '\t' -v f="$2" -v k="$3" '!($1 == f && $2 == k)' "$RECORDS" > "$tmp"
+    printf '%s\t%s\t%s\n' "$2" "$3" "$h" >> "$tmp"
+    sort "$tmp" > "$RECORDS"
+    rm -f "$tmp"
+    printf 'recorded %s %s\n' "$2" "$3" ;;
+  body)
+    [ $# -eq 3 ] || { printf 'usage: bin/managed body <file> <key>\n' >&2; exit 64; }
+    need_block "$2" "$3"
+    body "$2" "$3" ;;
+  *)
+    printf 'usage: bin/managed status [file...] | record <file> <key> | body <file> <key>\n' >&2
+    exit 64 ;;
+esac

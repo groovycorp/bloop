@@ -28,7 +28,7 @@ Show the user the list of what will be set up before asking anything.
 
 Before your first question, read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` in full. In short: menus and reports are markdown tables, never inside a code block.
 
-Before writing any file, read `references/markers.md` in full. In short: what guardrails writes is wrapped in `bloop:managed <key>` markers, a rerun replaces the block between them, and anything without markers is never touched, only reported.
+Before writing any file, read `references/markers.md` in full. In short: what guardrails writes is wrapped in `bloop:managed <key>` markers, a rerun replaces the block between them only when `bin/managed status` says nobody changed it, and anything without markers is never touched, only reported.
 
 Talk to the user in the language the user writes in. Everything written to disk is English.
 
@@ -303,7 +303,7 @@ If the user picks a provider other than local, warn them as above. If they confi
 
 **Branch names use the same words as commit types.** Never invent a second vocabulary, or there are two places deciding the same thing and one day they disagree, and the CI job checking PR titles on squash merge has to translate between them.
 
-The branch shape is `<type>/<issue-id>`, where `<issue-id>` is the folder name under `.bloop/issues/` verbatim, such as `feat/2026-11-24-bulk-order`. That lets `bin/work` map a branch back to an issue with no lookup table.
+The branch shape is `<type>/<issue-id>`, where `<issue-id>` is the folder name under `.bloop/issues/` verbatim, such as `feat/2026-11-24-bulk-order`. That lets `bin/work` map a branch back to an issue with no lookup table. When an issue comes back after its branch already landed, `bin/work` cuts a fresh one from the base as `<type>/<issue-id>-2`, then `-3`, and `bin/ship` ships whichever branch the worktree has checked out.
 
 `hotfix` is the one exception that is not a commit type. It is a statement about process, that this work jumps the queue. The commits inside are still `fix`.
 
@@ -321,7 +321,7 @@ Anything unfinished on main sits behind a feature flag. Every flag in `flags.jso
 
 This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks.
 
-* `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`
+* `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`. Copy `${CLAUDE_PLUGIN_ROOT}/templates/hooks/protect-paths.sh` to `.claude/hooks/protect-paths.sh` and set the protected paths in its `bloop:managed protect-paths` block. It passes a write a person granted with `/bloop:sign <issue-id> write <path>`, and never passes a write to `.bloop/grants.tsv` or a `signatures.md`. Add `.bloop/grants.tsv` to `.gitignore`: a grant is short-lived and belongs to one machine
 * `PostToolUse` regenerates types when `openapi.yaml` changes, on by default. Formatting the file just edited is off by default, because formatting every time can overwrite what the agent did
 * `SessionStart` injects the project's rules and a summary of `ARCHITECTURE.md`
 * `Stop` **must never be set here.** The plugin owns it. Setting it twice runs the gate twice

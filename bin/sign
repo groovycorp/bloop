@@ -1,0 +1,124 @@
+#!/bin/sh
+# bloop · bin/sign
+#
+# Writes a person's signature into an issue, so an approval given by a person
+# reaches the files and the hooks that wait for it. Only /bloop:sign runs this,
+# and only a person can start /bloop:sign. An agent never runs it on its own.
+#
+#   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
+#   bin/sign <issue-id> plan                 APPROVED: yes in spec.md
+#   bin/sign <issue-id> merge                APPROVED-BY in decision.md, then bin/ship --merge
+#   bin/sign <issue-id> write <path> [--hours N]
+#                                            let the protect-paths hook pass writes to <path>
+#                                            in this issue's worktree, for N hours, 24 by default.
+#                                            <path> is relative to the repo root and may be a
+#                                            pattern such as db/migrations/*
+#
+# The name signed is git config user.name. Every signature also goes into the
+# issue's signatures.md, with the time and the hash of the file as it was signed.
+set -u
+
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
+ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+[ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
+cd "$ROOT" || exit 1
+
+usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N]\n' >&2; exit 64; }
+[ $# -ge 2 ] || usage
+ISSUE=$1
+WHAT=$2
+shift 2
+
+CONFIG=.bloop/config.json
+[ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }
+ISSUES_DIR=$(tr -d ' \n' < "$CONFIG" | sed -n 's/.*"taskManagement":{\([^}]*\)}.*/\1/p' \
+  | sed -n 's/.*"issuesDir":"\([^"]*\)".*/\1/p')
+[ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
+DIR="$ISSUES_DIR/$ISSUE"
+[ -d "$DIR" ] || { printf 'bloop: no issue named %s\n' "$ISSUE" >&2; exit 1; }
+
+NAME=$(git config user.name)
+[ -n "$NAME" ] || { printf 'bloop: git config user.name is empty, so there is no name to sign with\n' >&2; exit 1; }
+NOW=$(date -u '+%Y-%m-%dT%H:%MZ')
+
+log() {
+  f="$DIR/signatures.md"
+  [ -f "$f" ] || printf '# Signatures\n\nWritten only by bin/sign, which only /bloop:sign runs. One line per signature: when, what, the file and its hash as signed, who.\n\n' > "$f"
+  printf -- '- %s · %s · %s · %s\n' "$NOW" "$1" "$2" "$NAME" >> "$f"
+}
+
+# Sets KEY: VALUE in a file's header. An existing line is replaced, a missing
+# one goes right under the line named by AFTER.
+set_line() {
+  file=$1; key=$2; value=$3; after=$4
+  tmp=$(mktemp) || exit 1
+  if grep -q "^$key:" "$file"; then
+    awk -v k="$key" -v v="$value" 'index($0, k ":") == 1 && !done { print k ": " v; done = 1; next } { print }' "$file" > "$tmp"
+  else
+    awk -v k="$key" -v v="$value" -v a="$after" '{ print } !done && index($0, a) == 1 { print k ": " v; done = 1 }' "$file" > "$tmp"
+  fi
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+}
+
+need() { [ -f "$DIR/$1" ] || { printf 'bloop: %s has no %s yet, so there is nothing to sign\n' "$ISSUE" "$1" >&2; exit 1; }; }
+blob() { git hash-object "$DIR/$1" | cut -c1-12; }
+
+case "$WHAT" in
+  restate)
+    [ $# -eq 0 ] || usage
+    need restate.md
+    h=$(blob restate.md)
+    set_line "$DIR/restate.md" CONFIRMED yes CONFIRMED
+    set_line "$DIR/restate.md" CONFIRMED-BY "$NAME" CONFIRMED:
+    log restate "restate.md $h"
+    printf 'signed restate.md for %s as %s\n' "$ISSUE" "$NAME" ;;
+
+  plan)
+    [ $# -eq 0 ] || usage
+    need spec.md
+    h=$(blob spec.md)
+    set_line "$DIR/spec.md" APPROVED yes APPROVED
+    set_line "$DIR/spec.md" APPROVED-BY "$NAME" APPROVED:
+    log plan "spec.md $h"
+    printf 'signed spec.md for %s as %s\n' "$ISSUE" "$NAME" ;;
+
+  merge)
+    [ $# -eq 0 ] || usage
+    need decision.md
+    case "$(head -1 "$DIR/decision.md")" in
+      APPROVE|ESCALATE) ;;
+      *) printf 'bloop: decision.md starts with neither APPROVE nor ESCALATE, so there is no decision to sign\n' >&2; exit 1 ;;
+    esac
+    h=$(blob decision.md)
+    set_line "$DIR/decision.md" APPROVED-BY "$NAME" "$(head -1 "$DIR/decision.md")"
+    log merge "decision.md $h"
+    printf 'signed decision.md for %s as %s, now merging\n' "$ISSUE" "$NAME" >&2
+    "$HERE/ship" "$ISSUE" --merge
+    rc=$?
+    if [ "$rc" = 0 ]; then log merged "bin/ship exit 0"; else log merge-failed "bin/ship exit $rc"; fi
+    exit "$rc" ;;
+
+  write)
+    [ $# -ge 1 ] || usage
+    P=$1; shift
+    HOURS=24
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --hours) shift; HOURS=${1:-} ;;
+        *) usage ;;
+      esac
+      shift
+    done
+    case "$HOURS" in ''|*[!0-9]*|0) printf 'bloop: --hours takes a whole number above 0\n' >&2; exit 64 ;; esac
+    case "$P" in
+      /*|*..*) printf 'bloop: give the path relative to the repo root\n' >&2; exit 64 ;;
+      .bloop/grants.tsv|*signatures.md) printf 'bloop: %s holds signatures, and no signature can open it\n' "$P" >&2; exit 1 ;;
+    esac
+    UNTIL=$(( $(date -u +%s) + HOURS * 3600 ))
+    printf '%s\t%s\t%s\t%s\n' "$P" "$ISSUE" "$UNTIL" "$NAME" >> .bloop/grants.tsv
+    log write "$P for ${HOURS}h"
+    printf 'granted writes to %s in %s for %s hours, signed %s\n' "$P" "$ISSUE" "$HOURS" "$NAME" ;;
+
+  *) usage ;;
+esac

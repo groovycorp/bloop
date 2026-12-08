@@ -16,7 +16,7 @@ Copied from `spec.md`. Tick only when real evidence backs it. Never tick because
 
 ## Why the gate missed this
 
-Only from round 2 onwards. One line per `[must]` that box 5 Review sent back, saying why `checks.sh` let it through, and which step was taken so it cannot happen again.
+Only from round 2 onwards. One line per `[must]` that box 5 Review sent back, saying why `checks.sh` let it through, and which step was taken so it cannot happen again. `bin/metrics` counts every `- ` line under this heading as one miss, so put nothing else here as a bullet.
 
 The order of value: fix the architecture > add a lint rule or a test > add a skill > have a human review it.
 

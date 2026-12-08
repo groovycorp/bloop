@@ -35,7 +35,7 @@ Read `companions.review` in config for rows with `lens: security` and use the on
 
 Rate 0 to 4, same scale as every lens. **Anything that lets one person reach another person's data or money is 4**, never lower, even when it is hard to trigger.
 
-`VERDICT: CHANGES` needs at least one `[must]`.
+`VERDICT: CHANGES` needs at least one `[must]`. The first line is `VERDICT: PASS` or `VERDICT: CHANGES`, spelled exactly so. No other word: `APPROVE` belongs to the approver, and `bin/job` holds the round on any other line until this lens runs again.
 
 ## Every finding carries proof
 

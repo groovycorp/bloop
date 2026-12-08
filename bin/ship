@@ -61,7 +61,7 @@ case "$FIRST" in
   ESCALATE)
     [ -n "$SIGNED" ] && [ "$SIGNED" != none ] || {
       printf 'bloop: decision.md says ESCALATE and nobody has signed it\n' >&2
-      printf 'a person writes APPROVED-BY. This script never does\n' >&2
+      printf 'a person signs it with /bloop:sign %s merge. This script never does\n' "$ISSUE" >&2
       exit 1
     } ;;
   *) printf 'bloop: %s/decision.md does not approve this yet\n' "$DIR" >&2; exit 1 ;;
@@ -71,9 +71,18 @@ TYPE=$(header "$DIR/intake.md" TYPE)
 RISK=$(header "$DIR/intake.md" RISK); [ -n "$RISK" ] || RISK=unknown
 [ -n "$TYPE" ] || { printf 'bloop: %s/intake.md has no TYPE line\n' "$DIR" >&2; exit 1; }
 
-BRANCH="$TYPE/$ISSUE"
 TREE=".worktrees/$ISSUE"
 [ -d "$TREE" ] || { printf 'bloop: no worktree at %s, run bin/work first\n' "$TREE" >&2; exit 1; }
+
+# The branch is the one the worktree has checked out, never a name rebuilt from
+# intake.md. bin/work gives an issue that came back a new name, such as
+# fix/<id>-2, and the old name points at work that already landed.
+BRANCH=$(git -C "$TREE" symbolic-ref --quiet --short HEAD 2>/dev/null)
+[ -n "$BRANCH" ] || { printf 'bloop: %s has no branch checked out\n' "$TREE" >&2; exit 1; }
+case "$BRANCH" in
+  "$TYPE/$ISSUE"|"$TYPE/$ISSUE"-[0-9]*) ;;
+  *) printf 'bloop: %s has %s checked out, which is not a branch for %s\n' "$TREE" "$BRANCH" "$ISSUE" >&2; exit 1 ;;
+esac
 
 MAIN=$(val "$(sect loop)" baseBranch);  [ -n "$MAIN" ]  || MAIN=main
 SYNC=$(val "$(sect deliver)" sync);     [ -n "$SYNC" ]  || SYNC=rebase

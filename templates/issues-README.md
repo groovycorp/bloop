@@ -16,7 +16,7 @@ Where this project keeps its work. No external API, no token.
     decision.md    the record from box 5 Review
 ```
 
-The first line of each file is machine-readable state. `intake.md` starts with `DECISION:` · `restate.md` with `CONFIRMED:`, which is a human signature an agent may never set to `yes` itself · `spec.md` with `REVIEWER:` `MODEL:` `APPROVED:` · `build.md` with `STATUS:` · `review-*.md` with `VERDICT:` · `decision.md` with `APPROVE` or `ESCALATE`, then `APPROVED-BY:`, which only a human may fill in.
+The first line of each file is machine-readable state. `intake.md` starts with `DECISION:` · `restate.md` with `CONFIRMED:`, which is a human signature an agent may never set to `yes` itself · `spec.md` with `REVIEWER:` `MODEL:` `APPROVED:` · `build.md` with `STATUS:` · `review-*.md` with `VERDICT:` · `decision.md` with `APPROVE` or `ESCALATE`, then `APPROVED-BY:`, which only a human may fill in, through `/bloop:sign`. `signatures.md` lists every signature `/bloop:sign` wrote: when, what, the hash of the file as signed, and who.
 
 ## Rules
 
