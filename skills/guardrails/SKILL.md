@@ -303,7 +303,7 @@ If the user picks a provider other than local, warn them as above. If they confi
 
 **Branch names use the same words as commit types.** Never invent a second vocabulary, or there are two places deciding the same thing and one day they disagree, and the CI job checking PR titles on squash merge has to translate between them.
 
-The branch shape is `<type>/<issue-id>`, where `<issue-id>` is the folder name under `.bloop/issues/` verbatim, such as `feat/2026-11-24-bulk-order`. That lets `bin/work` map a branch back to an issue with no lookup table.
+The branch shape is `<type>/<issue-id>`, where `<issue-id>` is the folder name under `.bloop/issues/` verbatim, such as `feat/2026-11-24-bulk-order`. That lets `bin/work` map a branch back to an issue with no lookup table. When an issue comes back after its branch already landed, `bin/work` cuts a fresh one from the base as `<type>/<issue-id>-2`, then `-3`, and `bin/ship` ships whichever branch the worktree has checked out.
 
 `hotfix` is the one exception that is not a commit type. It is a statement about process, that this work jumps the queue. The commits inside are still `fix`.
 

@@ -95,9 +95,33 @@ BASE=origin/$MAIN
 git rev-parse --verify --quiet "$BASE" >/dev/null 2>&1 || BASE=$MAIN
 git rev-parse --verify --quiet "$BASE" >/dev/null 2>&1 || BASE=$(git rev-parse --abbrev-ref HEAD)
 
-if git rev-parse --verify --quiet "$BRANCH" >/dev/null 2>&1; then
+# A branch whose work already landed is history, not a place to build. An issue
+# that comes back gets a fresh branch from the base, with -2, -3 on its name.
+# Squash and rebase merges leave the tip outside the base, so a merged pull
+# request on the branch counts as landed too.
+landed() {
+  git merge-base --is-ancestor "$1" "$BASE" 2>/dev/null && return 0
+  command -v gh >/dev/null 2>&1 || return 1
+  [ -n "$(gh pr list --head "$1" --state merged --json number --jq '.[0].number' 2>/dev/null)" ]
+}
+exists() {
+  git rev-parse --verify --quiet "refs/heads/$1" >/dev/null 2>&1 ||
+    git rev-parse --verify --quiet "refs/remotes/origin/$1" >/dev/null 2>&1
+}
+STALE=''
+n=1
+while exists "$BRANCH" && landed "$BRANCH"; do
+  STALE="$STALE $BRANCH"
+  n=$((n + 1))
+  BRANCH="$TYPE/$ISSUE-$n"
+done
+
+if git rev-parse --verify --quiet "refs/heads/$BRANCH" >/dev/null 2>&1; then
   CMD="git worktree add $TREE $BRANCH"
-  WHAT="the branch already exists, so only the worktree would be added"
+  WHAT="the branch already exists and has not landed, so only the worktree would be added"
+elif exists "$BRANCH"; then
+  CMD="git worktree add -b $BRANCH $TREE origin/$BRANCH"
+  WHAT="the branch exists on origin only and has not landed, so it would be checked out from there"
 else
   CMD="git worktree add -b $BRANCH $TREE $BASE"
   WHAT="the branch would be created, cut from the base below"
@@ -109,6 +133,10 @@ IGNORE=0
 grep -qx '\.worktrees/' .gitignore 2>/dev/null || IGNORE=1
 
 # Nothing above this line writes anything, which is what makes --dry-run honest
+for s in $STALE; do
+  printf 'skipped %s: its work already landed, so building on it would start from old code\n' "$s"
+done
+
 if [ "$MODE" = dry ]; then
   printf 'dry run, nothing was changed\n  %s\n' "$WHAT"
   printf '  branch: %s\n  base:   %s\n  path:   %s\n' "$BRANCH" "$BASE" "$TREE"

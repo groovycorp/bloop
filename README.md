@@ -91,7 +91,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 .claude-plugin/marketplace.json  lets you install it from your own machine
 bin/detect                       reads the repo, returns JSON: what exists, what is missing, where to start
 bin/job                          reads .bloop/issues/, returns JSON: which box each issue is in and which skill runs next. --board builds the board view, --next names the issue auto takes
-bin/work                         creates the worktree and branch <type>/<issue-id>
+bin/work                         creates the worktree and branch <type>/<issue-id>, or <type>/<issue-id>-2 when the first one already landed
 bin/gate                         runs checks.sh and keeps the raw output as evidence
 bin/trust                        measures the revert rate over two windows. --for trusted or autonomous says whether that level's bar is met
 bin/ship                         box 6 Deliver's lever: sync, re-gate, push, merge
