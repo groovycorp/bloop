@@ -1,14 +1,16 @@
 {
-  "name": "bloop-docs-site",
+  "name": "bloop-serve",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port ${BLOOP_DOCS_PORT:-4000}",
+    "dev": "next dev --hostname 127.0.0.1 --port ${BLOOP_PORT:-4000}",
     "build": "next build",
-    "start": "next start --port ${BLOOP_DOCS_PORT:-4000}"
+    "start": "next start --hostname 127.0.0.1 --port ${BLOOP_PORT:-4000}"
   },
   "dependencies": {
     "@fumadocs/local-md": "^0.5.1",
+    "@radix-ui/react-scroll-area": "^1.4.3",
+    "clsx": "^2.1.1",
     "fumadocs-core": "^16.19.7",
     "fumadocs-openapi": "^12.6.7",
     "fumadocs-ui": "^16.19.7",
@@ -16,6 +18,7 @@
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.4.0",
     "zod": "^4"
   },
   "devDependencies": {

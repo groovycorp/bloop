@@ -75,11 +75,13 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:board         rebuild the issue board by hand, and see what waits on you
 /bloop:auto <id>     run one issue through every box, asking you only where a person must decide
 /bloop:auto --next   work through the board issue by issue, leaving every question for you at the end
-/bloop:docs          write the product docs in docs/product: what it is, what it can do, how to use and test it
-/bloop:docs --serve  preview those docs in a local Fumadocs site
+/bloop:serve         a local site: the product docs, a kanban whose cards open an issue to read and approve, and a Q&A page to answer what agents are waiting on
 /bloop:report        how the work is going, with numbers. --proposal adds the decisions to make
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
+/bloop:bypass        one issue, end to end, with bloop deciding everything itself. Stops only for production, credentials and permissions
+/bloop:brainrod      say what you want: bloop clarifies once, then builds and merges with no approvals. Every check still has to pass
+/bloop:autopilot     run the loop until every requirement is merged. --bypass lets bloop decide everything
 /bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
 
@@ -99,12 +101,13 @@ bin/ship                         box 6 Deliver's lever: sync, re-gate, push, mer
 bin/archive                      moves a closed issue into .bloop/archive/, in a commit holding only the move
 bin/status                       what the system can do right now: each requirement and journey, live or not
 bin/docs                         fills the managed blocks of the product docs from bin/status, --check finds stale ones
-bin/docs-site                    prepares the Fumadocs preview behind /bloop:docs --serve
+bin/serve                        prepares and runs the /bloop:serve site on 127.0.0.1: docs, kanban, issue pages and Q&A
 bin/fuzz-due                     says whether fuzz-swarm should run now, by the triggers in fuzz.autoRun, and on what
 bin/doctor                       checks the plugin version, tools, config, ARCHITECTURE.md, .gitignore, issues and docs. Reads only
 bin/rule-check                   proves a project rule: its bad example fails the check, its good one passes. --agents lists rules in AGENTS.md
 bin/metrics                      DORA and our own numbers, read from the issue folders
 bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
+bin/qa                           the questions agents wait on, one file each in qa/: ask, answer, close, list
 bin/sign                         records a person's signature: restate, plan, merge, or a write to a protected path. Only /bloop:sign runs it
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
@@ -116,6 +119,8 @@ hooks/hooks.json                 SessionStart tells the agent where this repo st
 references/report-style.md       the shape of reports and menus, shared by every skill
 references/trust-levels.md       what supervised, trusted and autonomous each let /bloop:auto answer, and what none ever does
 references/diagram-rules.md      when to draw mermaid in an issue file, and when not to
+references/modes.md              what brainrod and bypass answer for a person, and what stays with a person
+references/questions.md          how an agent writes a question a person with little context can answer
 references/code-rules.md         how to write code: the smallest change that is still complete
 references/comment-rules.md      which comments live and which die
 references/ux-review.md          the experience lens, with a 0 to 4 severity scale
@@ -125,7 +130,7 @@ templates/fuzz.md                a fuzzing run and what it found
 templates/debug.md               a debugging run: the loop, the hypotheses, the root cause
 templates/auto.md                what /bloop:auto ran on one issue, and the question it is waiting on
 templates/docs/                  one MDX page per question the product docs answer, with Fumadocs frontmatter and meta.json
-templates/docs-site/             the Fumadocs preview site, copied into .bloop/docs-site/ on first --serve
+templates/serve/                 the /bloop:serve site, copied into .bloop/serve/ on first run
 templates/report.md              a status report, with where each number comes from
 templates/rule.md                one project rule: the sentence, the tool and file that enforce it, the check that proves it
 templates/deliver.md             the delivery run, and what a rollback would take
@@ -154,7 +159,8 @@ skills/retro                     box 6 Deliver: lessons into guardrails, then cl
 skills/fuzz-swarm                outside the boxes: fuzz merged code, open an issue per finding
 skills/board                     outside the boxes: rebuild the board, report what waits on a person
 skills/auto                      outside the boxes: run the skill bin/job names, state by state, stop where a person decides
-skills/docs                      outside the boxes: product docs as Fumadocs-ready MDX, and a preview
+skills/serve                     outside the boxes: product docs, the kanban and the Q&A page, on 127.0.0.1
+skills/bypass, brainrod, autopilot  outside the boxes: modes that answer for the person, see references/modes.md
 skills/report                    outside the boxes: a status report or a proposal, every number from a script
 skills/doctor                    outside the boxes: run bin/doctor, report each finding with its fix, apply the safe ones on a yes
 skills/rule                      outside the boxes: a rule in words becomes a lint, boundary or structural rule, proven bad fails and good passes

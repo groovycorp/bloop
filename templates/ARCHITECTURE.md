@@ -9,7 +9,7 @@
 
 ## What makes it different
 
-Two to four lines. Each names something this system does that the usual alternative does not, in words a customer would use. `/bloop:docs` turns these into the product overview.
+Two to four lines. Each names something this system does that the usual alternative does not, in words a customer would use. The product docs turn these into the product overview.
 
 - **<short name>** <one sentence: what it does, and why that matters to the person using it>
 
@@ -51,7 +51,7 @@ Outcomes, not activities. A goal that could be met without anyone being better o
 
 ## Journeys
 
-What a person does from start to finish, and which requirements it needs. A journey is usable only when every FR in it is live. `/bloop:docs` shows each journey's status from this table.
+What a person does from start to finish, and which requirements it needs. A journey is usable only when every FR in it is live. The product docs show each journey's status from this table.
 
 | journey | who | FRs |
 | --- | --- | --- |

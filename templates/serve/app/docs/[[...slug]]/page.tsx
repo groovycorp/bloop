@@ -1,12 +1,14 @@
 import { notFound } from 'next/navigation';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-import { getSource } from '@/lib/source';
+import { docsExist, getSource } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 import { OpenAPIPage } from '@/components/api-page';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Page(props: { params: Promise<{ slug?: string[] }> }) {
+  // The layout shows what to do instead
+  if (!docsExist()) return null;
   const params = await props.params;
   const source = await getSource();
   const page = source.getPage(params.slug);

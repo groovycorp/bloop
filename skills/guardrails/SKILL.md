@@ -232,6 +232,7 @@ Five numbers the whole plugin reads, so nobody hardcodes them.
 | `trustPreviousDays` | How long the window before it is | 30 |
 | `trustMinLandings` | How many landings a window needs before it counts at all | 5 |
 | `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | 12 |
+| `mode` | `normal`, or `brainrod` for a project that needs no approvals from its owner. See below | `normal` |
 
 **One number, used in two places.** `maxRounds` caps both the correction ladder in box 4 Build and the review rounds in box 5 Review. Two separate numbers would mean two things to remember and two to tune.
 
@@ -248,6 +249,12 @@ Five numbers the whole plugin reads, so nobody hardcodes them.
 **Only a human moves this up.** An agent may never raise it, the same rule as `CONFIRMED` and `APPROVED-BY`.
 
 Raise it when two things are true at once: reverts are rare and stable, and box 5 Review has stopped finding things the gate should have caught.
+
+#### `mode`
+
+`normal` follows `trustLevel`. `brainrod` is for a project whose owner wants no approvals at all: bloop asks only to make a request clear, then builds, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists what it answers.
+
+Ask it as a menu with `normal ← recommended`. Like `trustLevel`, only a person sets it. `bypass` is never a config value: it lives only in the `/bloop:bypass` and `/bloop:autopilot --bypass` commands a person types.
 
 **Both conditions are measured, not felt.**
 
@@ -349,14 +356,13 @@ Store only `board`.
 
 ### req 19 · product docs
 
-Optional. `/bloop:docs` writes the product documentation as Fumadocs-ready MDX, and `--serve` previews it. Without this section it uses the defaults below.
+Optional. `/bloop:serve` and `/bloop:deliver` write the product documentation as Fumadocs-ready MDX, and `/bloop:serve` shows it next to the board and the Q&A page. Without this section it uses the defaults below.
 
 ```json
 "docs": {
   "dir": "docs/product",
   "baseUrl": "/docs",
   "port": 4000,
-  "serveCommand": null,
   "language": "en"
 }
 ```
@@ -365,16 +371,15 @@ Optional. `/bloop:docs` writes the product documentation as Fumadocs-ready MDX, 
 | --- | --- | --- |
 | `dir` | Where the MDX pages live | `docs/product` |
 | `baseUrl` | The path the project's Fumadocs site serves the docs at. Links between pages use it | `/docs` |
-| `port` | The port of the preview `--serve` starts | `4000` |
-| `serveCommand` | The project's own Fumadocs dev command. When set, `--serve` runs it instead of the preview | `null`, use the preview |
+| `port` | The port `/bloop:serve` listens on, on `127.0.0.1` | `4000` |
 | `language` | The language the pages are written in | `en` |
 
 Ask one thing: **does this project already have a Fumadocs site, or want one?**
 
 | # | Option | Why |
 | --- | --- | --- |
-| 1 | **The preview only** ← recommended | `--serve` builds one in `.bloop/docs-site/`, gitignored. Nothing to maintain. Good until the docs need to be public |
-| 2 | Point at the project's own site | Set `serveCommand`, and point its `source.config.ts` at `dir` with `defineDocs({ dir: 'docs/product' })`. Mermaid needs `remarkMdxMermaid` and a `Mermaid` component, and the API reference needs `fumadocs-openapi` with `staticSource({ baseDir: 'openapi', groupBy: 'tag', meta: true })` in the loader. The preview's `lib/` and `components/` show both |
+| 1 | **bloop's site only** ← recommended | `/bloop:serve` builds one in `.bloop/serve/`, gitignored. Nothing to maintain. Good until the docs need to be public |
+| 2 | Also publish them from the project's own site | `/bloop:serve` still runs bloop's site for the board and Q&A. Point the project site's `source.config.ts` at `dir` with `defineDocs({ dir: 'docs/product' })`. Mermaid needs `remarkMdxMermaid` and a `Mermaid` component, and the API reference needs `fumadocs-openapi` with `staticSource({ baseDir: 'openapi', groupBy: 'tag', meta: true })` in the loader. `templates/serve/lib/` and `components/` show both |
 | 3 | Create a site in the repo | `npm create fumadocs-app`, then option 2. Only when the docs will be deployed |
 
 ## Done when

@@ -289,12 +289,31 @@ route() {
     *) SKILL='' ;;
   esac
 
-  # auto.md holds the question a run could not ask. Quotes would break the JSON.
-  WAITING=$(header "$d/auto.md" WAITING | tr '"\\' "''")
-  [ "$WAITING" = none ] && WAITING=''
-  if [ -n "$WAITING" ]; then
-    NEXT="waiting on a person: $WAITING · run /bloop:auto $(basename "$d") to answer"
+  # The questions a run could not ask live in qa/, one file each, written by
+  # bin/qa. An open one is waiting. An answered one is the next thing to run.
+  # auto.md's WAITING line is the older place, still read. Quotes would break the JSON.
+  WAITING=''; ANSWERED=0
+  for q in "$d"/qa/*.md; do
+    [ -f "$q" ] || continue
+    case "$(header "$q" STATUS)" in
+      open) [ -n "$WAITING" ] || WAITING=$(header "$q" TITLE | tr '"\\' "''") ;;
+      answered) ANSWERED=$((ANSWERED + 1)) ;;
+    esac
+  done
+  if [ -z "$WAITING" ]; then
+    WAITING=$(header "$d/auto.md" WAITING | tr '"\\' "''")
+    [ "$WAITING" = none ] && WAITING=''
   fi
+  if [ -n "$WAITING" ]; then
+    NEXT="waiting on a person: $WAITING · answer it on the /bloop:serve Q&A page, or run /bloop:auto $(basename "$d")"
+  elif [ "$ANSWERED" -gt 0 ]; then
+    NEXT="a person answered $ANSWERED question(s) · run /bloop:auto $(basename "$d") to carry on"
+  fi
+
+  TITLE=$(sed -n 's/^# //p' "$d/restate.md" 2>/dev/null | head -1)
+  [ -n "$TITLE" ] || TITLE=$(sed -n 's/^# //p' "$d/issue.md" 2>/dev/null | head -1)
+  case "$TITLE" in ''|'<'*) TITLE=$(basename "$d") ;; esac
+  TITLE=$(printf '%s' "$TITLE" | tr '"\\' "''")
 }
 
 describe() { classify "$1"; route "$1"; }
@@ -307,6 +326,7 @@ emit_one() {
   files=$(ls "$d" 2>/dev/null | tr '\n' ' ')
   printf '    {\n'
   printf '      "id": %s,\n' "$(jstr "$id")"
+  printf '      "title": %s,\n' "$(jstr "$TITLE")"
   printf '      "archived": %s,\n' "$archived"
   printf '      "fr": %s,\n' "$(jstr "$FR")"
   printf '      "box": %s,\n' "$BOX"
@@ -319,6 +339,7 @@ emit_one() {
   printf '      "kind": %s,\n' "$(jstr "$KIND")"
   printf '      "skill": %s,\n' "$(jstr "$SKILL")"
   printf '      "waiting": %s,\n' "$(jstr "$WAITING")"
+  printf '      "answered": %s,\n' "$ANSWERED"
   printf '      "slices": { "total": %s, "done": %s },\n' "${SLICES:-0}" "${DONE:-0}"
   printf '      "round": %s,\n' "${ROUND:-0}"
   printf '      "reviewer": %s,\n' "$(jstr "$REVIEWER")"

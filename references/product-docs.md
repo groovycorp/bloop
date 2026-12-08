@@ -1,21 +1,15 @@
----
-name: docs
-description: Writes and refreshes the product documentation in docs/product/, as Fumadocs-ready MDX - what the system is, what it can do right now, how to use it, how to test it, and how it works inside. Capability and journey status come from bin/status, never from a guess. --serve runs a Fumadocs preview to read it in. Use when the user says docs, product docs, document what it does, what can it do, write the docs, or preview the docs.
----
+# Product docs
 
-# docs
+How bloop writes `docs/product/`: what the system is, what it can do right now, how to use it, how to test it, and how it works inside. A folder of `.mdx` pages and `meta.json` files that any Fumadocs site reads as is.
 
-**This skill belongs to no box.** It describes the product that the boxes built.
+Two skills follow this file, each in its own way:
 
-**Output** `docs/product/`, a folder of `.mdx` pages and `meta.json` files that any Fumadocs site reads as is
+| Who | When | How far |
+| --- | --- | --- |
+| `/bloop:serve` | Before it starts the site | **Write** when the folder does not exist, or a page it owns is missing. Otherwise **refresh** |
+| `/bloop:deliver` | After every merge, and again after a deploy | The same: **write** what is missing, such as the guide for a journey that just went live, otherwise **refresh** |
 
-## Three modes
-
-| Command | What it does |
-| --- | --- |
-| `/bloop:docs` | Writes the docs when the folder does not exist, otherwise refreshes them |
-| `/bloop:docs --refresh` | Rewrites only the blocks a script owns. `deliver` and `retro` call this after a merge or a deploy |
-| `/bloop:docs --serve` | Starts a Fumadocs preview of the folder, so a person can read it |
+**Write** runs steps 0 to 4. **Refresh** runs steps 0, 3 and 4: it rewrites only the blocks a script owns and never touches prose a person may have changed.
 
 ## Standing rules
 
@@ -25,8 +19,7 @@ description: Writes and refreshes the product documentation in docs/product/, as
 4. **Never invent a capability, an endpoint or a number.** Each fact traces to `ARCHITECTURE.md`, `openapi.yaml`, `docs/data-model.md`, `docs/adr/`, `checks.sh` or the code
 5. **Never leave a template placeholder.** A leftover `<...>` breaks the MDX compile, and `bin/docs --check` reports each one
 6. **Write for a reader who has never seen the project.** Plain words, the domain's own terms, no bloop jargon such as box, slice or gate
-7. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
-8. **Language**: talk to the user in the language the user writes in. The docs are English unless `docs.language` in `.bloop/config.json` says otherwise
+7. **Language**: the docs are English unless `docs.language` in `.bloop/config.json` says otherwise
 
 ## The pages
 
@@ -56,8 +49,7 @@ The templates are in `${CLAUDE_PLUGIN_ROOT}/templates/docs/`. They show the shap
 | --- | --- |
 | `no ARCHITECTURE.md yet` | Box 1 Architecting never ran. Say to run `/bloop:init`, then stop |
 | `## What makes it different` or `## Journeys` missing from `ARCHITECTURE.md` | The project predates them. Ask the user the two questions `init` asks for them, then add both sections to `ARCHITECTURE.md` before writing a page |
-| `--serve` | Go to step 5 |
-| `--refresh` | Go to step 3 |
+| A refresh | Go to step 3 |
 | `docs.dir` in `.bloop/config.json` | Write there instead of `docs/product/` |
 
 ## Step 1 · Lay out the folder, first time only
@@ -87,7 +79,7 @@ Fill every page you own from the sources in the table. Then:
 "$CLAUDE_PLUGIN_ROOT/bin/docs"
 ```
 
-It rewrites every managed block from `bin/status` and names the files it changed. On `--refresh`, stop here and report.
+It rewrites every managed block from `bin/status` and names the files it changed.
 
 ## Step 4 · Check
 
@@ -97,46 +89,9 @@ It rewrites every managed block from `bin/status` and names the files it changed
 
 It exits 1 when a block is stale or a placeholder is left, and names each line. Fix every one, then run it again until it exits 0.
 
-## Step 5 · `--serve`
+## What to report
 
-```bash
-"$CLAUDE_PLUGIN_ROOT/bin/docs-site"
-```
-
-It prints one line of JSON.
-
-| `own` | What to do |
-| --- | --- |
-| `true` | The project has a Fumadocs site of its own, named in `docs.serveCommand`. Start that command |
-| `false` | `bin/docs-site` prepared a preview in `.bloop/docs-site/`, gitignored, and installed it on the first run. Start the `command` it printed |
-
-**Start it as a server, not as a blocking command.**
-
-* When this session has a preview tool that starts servers from `.claude/launch.json`, add a `bloop-docs` entry there with the command and the `port`, start it, and open `url`
-* Otherwise run `bin/docs-site --run` in the background, and give the user `url`
-
-The preview reads the docs folder on every request. A person edits a page, reloads, and sees it. Say so in one line.
-
-When the project has an OpenAPI file, at `contract.openapi` in `.bloop/config.json` or `openapi.yaml`, the preview also renders the API reference from it with `fumadocs-openapi`. Its playground sends requests straight to the server named in the file, so it works only once that server runs and allows the call.
-
-Then check it yourself: open `url`, then the capabilities page, and confirm both render. A page that fails to compile shows its error there. Fix it in the page, never in the preview site.
-
-The preview is not the project's site. It has no search index beyond the defaults, no deploy, and the warning about dynamic filesystem access in its build output is expected.
-
-## Report
-
-**Docs · written** `docs/product/` · `<n>` pages · `bin/docs --check` ✓
-
-| Group | What you got |
-| --- | --- |
-| Product | index · capabilities · journeys, with `<n>` of `<n>` requirements live |
-| Use it | getting started · `<n>` guides |
-| Test it | testing, every command run |
-| How it works | architecture · `<n>` concepts |
-| Reference | api · changelog |
-
-**Not covered** what could not be written, and why: a journey with nothing live yet, a command that could not run
-**Next** `/bloop:docs --serve` to read it
+The skill that ran this says, in its own report: the pages written or refreshed, how many requirements are live, and what could not be written and why, such as a journey with nothing live yet or a command that could not run.
 
 ## Done when
 

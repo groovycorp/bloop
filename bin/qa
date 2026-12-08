@@ -1,0 +1,178 @@
+#!/bin/sh
+# bloop · bin/qa
+#
+# The questions an agent has for a person, one file each, in
+# .bloop/issues/<issue-id>/qa/<NN>.md. /bloop:auto asks here instead of stopping,
+# /bloop:serve shows them on its Q&A page and writes the answer back, and the
+# next run carries the answer to the skill that asked.
+#
+#   bin/qa ask <issue-id> --from <skill> --title <one line> [--options "a|b"] [--recommended a]
+#                                  the body comes on stdin, written as references/questions.md
+#                                  says. --recommended must be one of --options. Prints the
+#                                  new file's path
+#   bin/qa answer <issue-id> <NN> <answer> [--by <name>]
+#                                  a person's answer, as git config user.name. --by gives
+#                                  the name a person typed, only when git has none
+#   bin/qa close <issue-id> <NN>   the answer reached the skill that asked
+#   bin/qa list [--open|--answered] JSON: every question in every open issue
+#   bin/qa show <issue-id> <NN>    print the file
+#
+# A question moves open -> answered -> closed. bin/job reads open ones as
+# WAITING, and an answered one makes the issue runnable again.
+set -u
+
+ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+[ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+cd "$ROOT" || exit 1
+
+CONFIG=.bloop/config.json
+ISSUES_DIR=''
+[ -f "$CONFIG" ] && ISSUES_DIR=$(tr -d ' \n' < "$CONFIG" | sed -n 's/.*"taskManagement":{\([^}]*\)}.*/\1/p' \
+  | sed -n 's/.*"issuesDir":"\([^"]*\)".*/\1/p')
+[ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
+
+header() { sed -n "s/^$2:[[:space:]]*//p" "$1" 2>/dev/null | head -1; }
+now() { date -u '+%Y-%m-%dT%H:%MZ'; }
+one_line() { printf '%s' "$1" | tr '\n\t' '  '; }
+
+# JSON string: backslashes and quotes escaped, newlines as \n
+jstr() {
+  printf '"'
+  printf '%s' "$1" | awk 'BEGIN { ORS = "" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); if (NR > 1) print "\\n"; print }'
+  printf '"'
+}
+
+set_line() {
+  file=$1; key=$2; value=$3
+  tmp=$(mktemp) || exit 1
+  awk -v k="$key" -v v="$value" 'index($0, k ":") == 1 && !done { print k ": " v; done = 1; next } { print }' "$file" > "$tmp"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+}
+
+issue_dir() {
+  [ -d "$ISSUES_DIR/$1" ] || { printf 'bloop: no issue named %s\n' "$1" >&2; exit 1; }
+  printf '%s/%s' "$ISSUES_DIR" "$1"
+}
+
+question() {
+  f="$(issue_dir "$1")/qa/$2.md"
+  [ -f "$f" ] || { printf 'bloop: %s has no question %s\n' "$1" "$2" >&2; exit 1; }
+  printf '%s' "$f"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  ask)
+    [ $# -ge 1 ] || { printf 'usage: bin/qa ask <issue-id> --from <skill> --title <line> [--options "a|b"] [--recommended a]\n' >&2; exit 64; }
+    D=$(issue_dir "$1"); shift
+    FROM=''; TITLE=''; OPTIONS=none; REC=none
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --from) shift; FROM=${1:-} ;;
+        --title) shift; TITLE=$(one_line "${1:-}") ;;
+        --options) shift; OPTIONS=$(one_line "${1:-}") ;;
+        --recommended) shift; REC=$(one_line "${1:-}") ;;
+        *) printf 'bloop: unknown argument %s\n' "$1" >&2; exit 64 ;;
+      esac
+      shift
+    done
+    [ -n "$FROM" ] && [ -n "$TITLE" ] || { printf 'bloop: --from and --title are both needed\n' >&2; exit 64; }
+    # The page marks the recommended button by an exact match, so a typo would hide it
+    if [ "$REC" != none ]; then
+      [ "$OPTIONS" != none ] || { printf 'bloop: --recommended needs --options\n' >&2; exit 64; }
+      printf '%s\n' "$OPTIONS" | tr '|' '\n' | grep -qxF -- "$REC" \
+        || { printf 'bloop: --recommended "%s" is not one of --options "%s"\n' "$REC" "$OPTIONS" >&2; exit 64; }
+    fi
+    BODY=$(cat)
+    # references/questions.md gives every option its own "### N. <label>" heading
+    if [ "$OPTIONS" != none ]; then
+      printf '%s\n' "$OPTIONS" | tr '|' '\n' | {
+        i=0
+        while IFS= read -r label; do
+          i=$((i + 1))
+          printf '%s\n' "$BODY" | grep -qF -- "### $i. $label" \
+            || printf 'bloop: warning: option %s "%s" has no "### %s. %s" heading in the body, see references/questions.md\n' "$i" "$label" "$i" "$label" >&2
+        done
+      }
+    fi
+    mkdir -p "$D/qa"
+    n=$(ls "$D/qa" 2>/dev/null | sed -n 's/^\([0-9][0-9]*\)\.md$/\1/p' | sort -n | tail -1)
+    n=$(printf '%02d' $(( ${n:-0} + 1 )))
+    F="$D/qa/$n.md"
+    {
+      printf 'STATUS: open\nASKED-AT: %s\nASKED-BY: %s\nTITLE: %s\nOPTIONS: %s\nRECOMMENDED: %s\n' \
+        "$(now)" "$FROM" "$TITLE" "$OPTIONS" "$REC"
+      printf 'ANSWER: none\nANSWERED-BY: none\nANSWERED-AT: none\n\n'
+      printf '%s\n' "$BODY"
+    } > "$F"
+    printf '%s\n' "$F" ;;
+
+  answer)
+    [ $# -ge 3 ] || { printf 'usage: bin/qa answer <issue-id> <NN> <answer> [--by <name>]\n' >&2; exit 64; }
+    F=$(question "$1" "$2") || exit 1; ANSWER=$(one_line "$3"); shift 3
+    TYPED=''
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --by) shift; TYPED=$(one_line "${1:-}" | tr -d '\000-\037\177\\' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//') ;;
+        *) printf 'bloop: unknown argument %s\n' "$1" >&2; exit 64 ;;
+      esac
+      shift
+    done
+    [ -n "$ANSWER" ] || { printf 'bloop: an empty answer is not an answer\n' >&2; exit 64; }
+    # The same rule as bin/sign: the git name wins, and a typed name says so
+    BY=$(git config user.name)
+    if [ -n "$BY" ] && [ -n "$TYPED" ]; then
+      printf 'bloop: git config user.name is %s, so the answer carries that name and --by is not taken\n' "$BY" >&2; exit 64
+    fi
+    [ -n "$BY" ] || [ -z "$TYPED" ] || BY="$TYPED (typed, no git user.name)"
+    [ -n "$BY" ] || { printf 'bloop: git config user.name is empty, so there is no name to answer with. Pass the name the person types with --by\n' >&2; exit 1; }
+    [ "$(header "$F" STATUS)" = open ] || { printf 'bloop: %s is not open\n' "$F" >&2; exit 1; }
+    set_line "$F" ANSWER "$ANSWER"
+    set_line "$F" ANSWERED-BY "$BY"
+    set_line "$F" ANSWERED-AT "$(now)"
+    set_line "$F" STATUS answered
+    printf 'answered %s\n' "$F" ;;
+
+  close)
+    [ $# -eq 2 ] || { printf 'usage: bin/qa close <issue-id> <NN>\n' >&2; exit 64; }
+    F=$(question "$1" "$2") || exit 1
+    [ "$(header "$F" STATUS)" = answered ] || { printf 'bloop: %s has no answer to close\n' "$F" >&2; exit 1; }
+    set_line "$F" STATUS closed
+    printf 'closed %s\n' "$F" ;;
+
+  show)
+    [ $# -eq 2 ] || { printf 'usage: bin/qa show <issue-id> <NN>\n' >&2; exit 64; }
+    F=$(question "$1" "$2") || exit 1; cat "$F" ;;
+
+  list)
+    WANT=''
+    case "${1:-}" in
+      --open) WANT=open ;;
+      --answered) WANT=answered ;;
+      '') ;;
+      *) printf 'usage: bin/qa list [--open|--answered]\n' >&2; exit 64 ;;
+    esac
+    printf '{"questions":['
+    sep=''
+    for F in "$ISSUES_DIR"/*/qa/*.md; do
+      [ -f "$F" ] || continue
+      st=$(header "$F" STATUS)
+      [ -z "$WANT" ] || [ "$st" = "$WANT" ] || continue
+      id=$(basename "$(dirname "$(dirname "$F")")")
+      nn=$(basename "$F" .md)
+      body=$(awk 'started { print; next } /^$/ { started = 1 }' "$F")
+      printf '%s{"issue":%s,"n":%s,"status":%s,"askedAt":%s,"askedBy":%s,"title":%s,"options":%s,"recommended":%s,"answer":%s,"answeredBy":%s,"answeredAt":%s,"body":%s}' \
+        "$sep" "$(jstr "$id")" "$(jstr "$nn")" "$(jstr "$st")" "$(jstr "$(header "$F" ASKED-AT)")" \
+        "$(jstr "$(header "$F" ASKED-BY)")" "$(jstr "$(header "$F" TITLE)")" "$(jstr "$(header "$F" OPTIONS)")" \
+        "$(jstr "$(header "$F" RECOMMENDED)")" "$(jstr "$(header "$F" ANSWER)")" "$(jstr "$(header "$F" ANSWERED-BY)")" \
+        "$(jstr "$(header "$F" ANSWERED-AT)")" "$(jstr "$body")"
+      sep=','
+    done
+    printf ']}\n' ;;
+
+  *)
+    printf 'usage: bin/qa ask|answer|close|list|show ...\n' >&2
+    exit 64 ;;
+esac

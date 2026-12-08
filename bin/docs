@@ -25,7 +25,7 @@ esac
 DIR=$(tr -d '\n' < .bloop/config.json 2>/dev/null \
   | sed -n 's/.*"docs"[[:space:]]*:[[:space:]]*{[^}]*"dir"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 [ -n "$DIR" ] || DIR=docs/product
-[ -d "$DIR" ] || { printf 'bloop: %s does not exist yet, run /bloop:docs to write it\n' "$DIR" >&2; exit 1; }
+[ -d "$DIR" ] || { printf 'bloop: %s does not exist yet, run /bloop:serve to write it\n' "$DIR" >&2; exit 1; }
 
 TMP=$(mktemp -d 2>/dev/null || mktemp -d -t bloop) || exit 1
 trap 'rm -rf "$TMP"' EXIT

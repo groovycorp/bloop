@@ -1,6 +1,6 @@
 import { createOpenAPI } from 'fumadocs-openapi/server';
 
-// bin/docs-site sets this when the project has an OpenAPI file. Without one,
+// bin/serve sets this when the project has an OpenAPI file. Without one,
 // there is no API reference, and the docs render on their own.
 const input = process.env.BLOOP_OPENAPI;
 

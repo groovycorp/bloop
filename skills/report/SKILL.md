@@ -7,7 +7,7 @@ description: Writes a status report on how the work is going - goals, progress a
 
 **This skill belongs to no box.** It reads what every box recorded and says how the work is going.
 
-`/bloop:docs` says what the product is and what it can do. This says how the work on it is going. They share `bin/status`, and nothing else.
+The product docs, which `/bloop:serve` and `/bloop:deliver` write, say what the product is and what it can do. This says how the work on it is going. They share `bin/status`, and nothing else.
 
 **Output** `.bloop/reports/<YYYY-MM-DD>-status.md`, or `-proposal.md`
 

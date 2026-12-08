@@ -48,7 +48,7 @@ allowed-tools: Bash(*bin/sign *), Bash(*bin/job *)
 | `merge` | `APPROVED-BY: <name>` in `decision.md`, then `bin/ship <issue-id> --merge`. The merge still refuses unless the branch is synced and the gate is green |
 | `write` | A grant in `.bloop/grants.tsv`. The protect-paths hook then passes Write and Edit on that path, inside `.worktrees/<issue-id>` only, until the grant runs out. 24 hours unless `--hours` says otherwise |
 
-The name is `git config user.name`. `bin/sign` refuses when it is empty.
+The name is `git config user.name`. When it is empty, `bin/sign` refuses. Ask the person for their name, then run it again with `--by "<the name they typed>"`, word for word. The signature records it as typed. Never pass `--by` with a name the person did not type, and never when git has a name: `bin/sign` refuses that too.
 
 On a non-zero exit, quote the error and stop. Never retry with other arguments.
 
