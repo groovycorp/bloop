@@ -31,7 +31,7 @@ Walk the groups in the reference: typography · colour and contrast · layout an
 
 ## Severity
 
-Rate 0 to 4, the shared scale. `VERDICT: CHANGES` needs at least one `[must]`.
+Rate 0 to 4, the shared scale. `VERDICT: CHANGES` needs at least one `[must]`. The first line is `VERDICT: PASS` or `VERDICT: CHANGES`, spelled exactly so. No other word: `APPROVE` belongs to the approver, and `bin/job` holds the round on any other line until this lens runs again.
 
 **An accessibility failure that locks someone out is 3 or 4, never a `[should]`.** Contrast below the threshold, a control that cannot be reached from the keyboard, or focus that cannot be seen, are all blockers.
 

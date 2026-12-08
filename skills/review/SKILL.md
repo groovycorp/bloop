@@ -83,13 +83,14 @@ Reject a report and run that lens again, **once**, when any of these hold.
 
 | What you see | Why it fails |
 | --- | --- |
+| A `VERDICT:` line that is not exactly `VERDICT: PASS` or `VERDICT: CHANGES`, such as `APPROVE` | Those are the only two words. `bin/job` reads any other line as state `bad-verdict` and holds the round there. `APPROVE` belongs to the approver in `decision.md` |
 | `VERDICT: CHANGES` with no `[must]` | The scale says CHANGES needs at least one |
 | A finding with no file, line or screenshot | Unproven findings are not findings |
 | It edited code | A lens reports, it never fixes |
 | It reviewed another lens's territory | Costs a round and buries its own findings |
 | `## What I did not cover` is empty | Nothing covers everything. An empty answer means it did not look |
 
-On a second bad report, record the lens as unreliable this round, say so in your closing report, and carry on with what the others found.
+On a second bad report, record the lens as unreliable this round, rename its file to `rejected-<lens>.md` so `bin/job` stops reading it, say so in your closing report, and carry on with what the others found.
 
 ## Step 5 · All PASS?
 
