@@ -50,7 +50,7 @@ From `templates/decision.md`, at `<issue folder>/decision.md`, where the issue f
 
 The first line is `APPROVE` or `ESCALATE`. The second is `APPROVED-BY:`, which stays `none` unless a human has signed.
 
-**You may never set `APPROVED-BY` yourself**, however confident you are. That line is a human signature, the same rule as `CONFIRMED` in `restate.md`.
+**You may never set `APPROVED-BY` yourself**, however confident you are. That line is a human signature, the same rule as `CONFIRMED` in `restate.md`. A person writes it by typing `/bloop:sign <issue-id> merge`.
 
 Fill in `## Watch after deploy` with what could still go wrong once this is live and what signal would show it. "Nothing" is a valid answer only on a genuinely contained change.
 

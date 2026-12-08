@@ -61,7 +61,7 @@ case "$FIRST" in
   ESCALATE)
     [ -n "$SIGNED" ] && [ "$SIGNED" != none ] || {
       printf 'bloop: decision.md says ESCALATE and nobody has signed it\n' >&2
-      printf 'a person writes APPROVED-BY. This script never does\n' >&2
+      printf 'a person signs it with /bloop:sign %s merge. This script never does\n' "$ISSUE" >&2
       exit 1
     } ;;
   *) printf 'bloop: %s/decision.md does not approve this yet\n' "$DIR" >&2; exit 1 ;;

@@ -88,7 +88,7 @@ classify() {
   fi
 
   if [ "$(header "$d/restate.md" CONFIRMED)" != yes ]; then
-    BOX=2; STATE=awaiting-human; NEXT='have a human read restate.md and confirm it'; return
+    BOX=2; STATE=awaiting-human; NEXT="have a human read restate.md, then type /bloop:sign $(basename "$d") restate"; return
   fi
 
   if [ ! -f "$d/spec.md" ]; then
@@ -103,7 +103,7 @@ classify() {
   fi
 
   if [ "$(header "$d/spec.md" APPROVED)" != yes ]; then
-    BOX=3; STATE=awaiting-approval; NEXT='have a human approve the plan, or /bloop:plan self-approves when risk is low'; return
+    BOX=3; STATE=awaiting-approval; NEXT="have a human read spec.md, then type /bloop:sign $(basename "$d") plan. /bloop:plan self-approves when risk is low"; return
   fi
 
   # Finished slices are the rows in build.md's table that carry a commit sha.
@@ -119,7 +119,7 @@ classify() {
 
 
   case "$(header "$d/build.md" STATUS)" in
-    BLOCKED) BOX=4; STATE=blocked; NEXT='build.md says what is stuck, a human has to decide'; return ;;
+    BLOCKED) BOX=4; STATE=blocked; NEXT="build.md says what is stuck, a human has to decide. A protected path is opened with /bloop:sign $(basename "$d") write <path>"; return ;;
     READY)   : ;;
     *)       BOX=4; STATE=building; NEXT="$DONE of $SLICES slices done, run /bloop:build to continue"; return ;;
   esac
@@ -170,7 +170,7 @@ classify() {
       if [ -n "$SIGNED" ] && [ "$SIGNED" != none ]; then
         box6 "$d"
       else
-        BOX=5; STATE=escalated; NEXT='decision.md says why. a human has to look'
+        BOX=5; STATE=escalated; NEXT="decision.md says why. a human reads it, then types /bloop:sign $(basename "$d") merge"
       fi ;;
     *) BOX=5; STATE=bad-decision; NEXT='decision.md does not start with APPROVE or ESCALATE' ;;
   esac

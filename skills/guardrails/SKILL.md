@@ -321,7 +321,7 @@ Anything unfinished on main sits behind a feature flag. Every flag in `flags.jso
 
 This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks.
 
-* `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`
+* `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`. Copy `${CLAUDE_PLUGIN_ROOT}/templates/hooks/protect-paths.sh` to `.claude/hooks/protect-paths.sh` and set the protected paths in its `bloop:managed protect-paths` block. It passes a write a person granted with `/bloop:sign <issue-id> write <path>`, and never passes a write to `.bloop/grants.tsv` or a `signatures.md`. Add `.bloop/grants.tsv` to `.gitignore`: a grant is short-lived and belongs to one machine
 * `PostToolUse` regenerates types when `openapi.yaml` changes, on by default. Formatting the file just edited is off by default, because formatting every time can overwrite what the agent did
 * `SessionStart` injects the project's rules and a summary of `ARCHITECTURE.md`
 * `Stop` **must never be set here.** The plugin owns it. Setting it twice runs the gate twice

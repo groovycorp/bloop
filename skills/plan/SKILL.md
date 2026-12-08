@@ -89,7 +89,7 @@ If it reports more than 7 slices, stop and tell the user this issue is probably 
 | `RISK` in `intake.md` | Who approves |
 | --- | --- |
 | `low` | Approves automatically. Set `APPROVED: yes`, but tell the user it passed on its own because risk is low |
-| `medium` or `high` | **A human only** |
+| `medium` or `high` | **A human only.** They approve in chat, or type `/bloop:sign <issue-id> plan` |
 
 If `## Assumptions` holds a starred item marked as a product decision, **a human decides regardless**, even at `RISK: low`.
 

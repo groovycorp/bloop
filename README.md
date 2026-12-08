@@ -80,6 +80,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:report        how the work is going, with numbers. --proposal adds the decisions to make
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
+/bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
 
 `init` reads the repo before asking anything. If the repo already has something set up, it skips that part and reports what is left.
@@ -104,6 +105,7 @@ bin/doctor                       checks the plugin version, tools, config, ARCHI
 bin/rule-check                   proves a project rule: its bad example fails the check, its good one passes. --agents lists rules in AGENTS.md
 bin/metrics                      DORA and our own numbers, read from the issue folders
 bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
+bin/sign                         records a person's signature: restate, plan, merge, or a write to a protected path. Only /bloop:sign runs it
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
 agents/reviewer-security.md      box 5 Review: auth, untrusted input, secrets, money

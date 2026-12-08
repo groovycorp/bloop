@@ -12,7 +12,7 @@ Box 4 Build. You are the driver. You loop over slices until there are none left.
 ## Standing rules
 
 1. **Change code inside the worktree only.** Never edit code in the main checkout. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`
-2. **Never touch protected paths** listed in `.claude/settings.json`. If one genuinely has to change, set `STATUS: BLOCKED` with a reason and stop
+2. **Never touch protected paths** listed in `.claude/settings.json`. If one genuinely has to change, set `STATUS: BLOCKED` with the path and the reason, and stop. Tell the person: if they agree, they type `/bloop:sign <issue-id> write <path>`. After that the protect-paths hook passes your writes to that path in this worktree, so set `STATUS` back and carry on. Never ask them to apply a patch by hand
 3. **One slice, one commit.** The commit message names the slice and the check
 4. **Before writing code, read `${CLAUDE_PLUGIN_ROOT}/references/code-rules.md` in full.** That is the whole standard
 5. **Read `companions.build` in `.bloop/config.json`.** Each row names a skill, when it applies and why. They are extra depth on top of `code-rules.md`, used before or after you write a slice, **never in place of it**. A skill the session does not have gets reported and skipped, and never blocks

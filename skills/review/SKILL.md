@@ -13,7 +13,7 @@ Box 5 Review. You are the driver. **You do not review anything yourself.** You o
 
 1. **Never review yourself.** If you form an opinion about the code, it belongs to a lens, not to you
 2. **Never edit code.** Changes go back to box 4 Build as a new round
-3. **Never set `APPROVED-BY`.** That line is a human signature
+3. **Never set `APPROVED-BY`.** That line is a human signature, written only by `/bloop:sign`
 4. **Never mark a PR ready without asking.** That goes outside this machine. **At `trusted` or `autonomous`, `/bloop:auto` may answer this for the person.** `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` says when, and how the answer is recorded. Nobody else may
 5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. Give every lens and the approver that absolute path in its brief
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
@@ -112,7 +112,7 @@ It writes `decision.md`, beginning `APPROVE` or `ESCALATE`.
 
 **`APPROVE`** · show the user `## Spot check` and `## Watch after deploy` from `decision.md`, then **ask before marking the PR ready**. On a yes, take it out of draft. Box 6 Deliver takes it from there.
 
-**`ESCALATE`** · show the user `## Why escalated` along with the lens findings it rests on. The human decides. If they approve, **they** fill in `APPROVED-BY:` in `decision.md`. Never write that line for them, even when they say yes in chat: the line is the record, and it has to be theirs.
+**`ESCALATE`** · show the user `## Why escalated` along with the lens findings it rests on. The human decides. If they approve, **they** type `/bloop:sign <issue-id> merge`, which writes their name into `APPROVED-BY:` and runs the merge. Never write that line for them, even when they say yes in chat: the line is the record, and it has to be theirs.
 
 ## Step 8 · Leaving the box
 
