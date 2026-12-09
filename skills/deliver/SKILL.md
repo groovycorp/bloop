@@ -15,7 +15,7 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 2. **Never force-push the base branch.** A rebase force-pushes the issue's own branch and nothing else
 3. **Never deploy or roll back without the user saying so in this session.** Not at any `trustLevel`. `deliver.deployCommand` records the command. It does not grant permission
 4. **Never write `APPROVED-BY` and never raise `loop.trustLevel`.** Those are a human's signature, the same rule as `CONFIRMED`. A person writes `APPROVED-BY` by typing `/bloop:sign <issue-id> merge`
-5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`
+5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. `bin/record` copies the folder onto the issue's branch, and `bin/ship` runs it before every push and merge, so the PR carries its own record. Never copy or commit the folder by hand.
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
 
@@ -45,7 +45,7 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id>
 ```
 
-This is local only. It refuses a dirty worktree, catches the branch up with the base the way `deliver.sync` says, and runs `bin/gate --e2e` inside the worktree. Read its JSON, not its sentences.
+This is local only. It first records the issue folder onto the branch with `bin/record`, so the PR holds every file box 5 Review added. It refuses a dirty worktree, catches the branch up with the base the way `deliver.sync` says, and runs `bin/gate --e2e` inside the worktree. Read its JSON, not its sentences.
 
 | In the JSON | What it means |
 | --- | --- |
@@ -73,7 +73,7 @@ An empty rollback section means nobody knows how to undo this. Say that to the u
 
 **`RISK: high` is refused whatever the config says.** It is a floor, not a setting.
 
-**A mode replaces this table.** When `/bloop:auto` passes `mode brainrod answers: merge` or `mode bypass answers: merge`, the only conditions are the gate after the sync and the approver's decision, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. Merge with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as <mode>`. In `brainrod`, `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode <mode>` under `## Why this merged without asking`.
+**A mode replaces this table.** When `/bloop:auto` passes `mode brainrot answers: merge` or `mode bypass answers: merge`, the only conditions are the gate after the sync and the approver's decision, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. Merge with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as <mode>`. In `brainrot`, `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode <mode>` under `## Why this merged without asking`.
 
 Write the four answers into `## Why this merged without asking`. On a no, that heading comes out and the reason goes in the report instead.
 
@@ -95,7 +95,7 @@ With all five conditions met, run it and report. Otherwise do not run it yoursel
 
 When `signatures.md` already has a `merged` line from `/bloop:sign`, the merge happened. Do not run `--merge` again. Read the merge commit from the base branch, set the three lines below, and go on to step 4.
 
-It uses `gh pr merge` with `git.mergeStyle` when there is an origin and `gh` is installed, and merges locally with `--no-ff` otherwise. A local merge is a normal outcome on a project with no remote, not a fallback to apologise for.
+It uses `gh pr merge` with `git.mergeStyle` when there is an origin and `gh` is installed, and merges locally with `--no-ff` otherwise. Either way it then brings the base branch in the main checkout up to date with `bin/record --settle`: git refuses to pull over the untracked issue folder, so that script sets it aside and puts it back. `settled: false` in the JSON means the merge landed but the main checkout is behind. Say so, and give the person `bin/record <issue-id> --settle`. A local merge is a normal outcome on a project with no remote, not a fallback to apologise for.
 
 On success, set `STATUS: MERGED`, `MERGE: <short sha>` and `MERGED-AT: <YYYY-MM-DD>`.
 

@@ -8,7 +8,7 @@
 | `trusted` | `/bloop:auto` answers the routine questions below itself. The merge still waits for a person |
 | `autonomous` | As `trusted`, and the merge happens on its own when every condition in `deliver` holds, which `RISK: high` never does. `fuzz-swarm` may hand what it finds to `/bloop:auto` |
 
-Modes sit beside the level. In mode `brainrod` or `bypass`, `references/modes.md` decides what is answered instead of this file. In mode `normal`, the default, this file is the list.
+Modes sit beside the level. In mode `brainrot` or `bypass`, `references/modes.md` decides what is answered instead of this file. In mode `normal`, the default, this file is the list.
 
 Older configs name the levels `review-before-merge`, `merge-then-review` and `autonomous`. Read them as `supervised`, `trusted` and `autonomous`.
 

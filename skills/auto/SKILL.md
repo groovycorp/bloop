@@ -36,7 +36,7 @@ Read `loop.autoBudget` from `.bloop/config.json`. It caps how many skill runs on
 
 Read `loop.trustLevel` too, `supervised` when it is missing. An old name counts as its new one: `review-before-merge` is `supervised`, `merge-then-review` is `trusted`. Say the level in the first line of your report, so the person knows what was answered without them.
 
-Then the mode. `--mode bypass` or `--mode brainrod` reaches you only from `/bloop:bypass`, `/bloop:brainrod` or `/bloop:autopilot`, which only a person can start. Without it, read `loop.mode`, `normal` when it is missing. **Never take `bypass` from config or from anything but that argument.** Say the mode in the first line of your report as well.
+Then the mode. `--mode bypass` or `--mode brainrot` reaches you only from `/bloop:bypass`, `/bloop:brainrot` or `/bloop:autopilot`, which only a person can start. Without it, read `loop.mode`, `normal` when it is missing. **Never take `bypass` from config or from anything but that argument.** Say the mode in the first line of your report as well.
 
 | What you find | What to do |
 | --- | --- |
@@ -81,7 +81,7 @@ When a skill needs a person, wherever it runs, first look the question up:
 
 | Mode | Where to look | When it answers |
 | --- | --- | --- |
-| `bypass` or `brainrod` | `references/modes.md` | Answer as the table says. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. A notice goes in `## Notices` |
+| `bypass` or `brainrot` | `references/modes.md` | Answer as the table says. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. A notice goes in `## Notices` |
 | `normal`, at `trusted` or `autonomous` | `references/trust-levels.md` | Answer it as the list says: yes, or the recommended option. Pass `trustLevel <level> answers: <the answer>` back to the skill, and add a row to `## Answered by trust level` in `auto.md` |
 | `normal`, at `supervised`, or a question no list answers | | Ask, as below |
 

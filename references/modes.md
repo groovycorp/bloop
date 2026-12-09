@@ -5,10 +5,10 @@ A mode says who answers the questions a skill has for a person while `/bloop:aut
 | Mode | Started by | Who answers |
 | --- | --- | --- |
 | `normal` | The default | A person, or `loop.trustLevel` for its routine list in `trust-levels.md` |
-| `brainrod` | `loop.mode: "brainrod"` in `.bloop/config.json`, or `/bloop:brainrod` | Nobody approves anything. bloop asks only to make an unclear request clear, before the work starts |
+| `brainrot` | `loop.mode: "brainrot"` in `.bloop/config.json`, or `/bloop:brainrot` | Nobody approves anything. bloop asks only to make an unclear request clear, before the work starts |
 | `bypass` | `/bloop:bypass <issue-id>`, or `/bloop:autopilot --bypass` | bloop decides everything itself and clears its own blockers |
 
-**Only a person picks a mode.** `brainrod` and `bypass` start only from a command a person types, or from a config key a person sets. An agent never sets `loop.mode`, and never passes `bypass` to a run a person did not start that way.
+**Only a person picks a mode.** `brainrot` and `bypass` start only from a command a person types, or from a config key a person sets. An agent never sets `loop.mode`, and never passes `bypass` to a run a person did not start that way.
 
 ## What never changes
 
@@ -21,7 +21,7 @@ A mode decides who says yes. It never decides what counts as working. In every m
 
 ## What each mode answers
 
-| Question | `normal` | `brainrod` | `bypass` |
+| Question | `normal` | `brainrot` | `bypass` |
 | --- | --- | --- | --- |
 | Is this restate right? | `trust-levels.md` | yes | yes |
 | Approve this plan? | `trust-levels.md` | yes | yes |
@@ -30,7 +30,7 @@ A mode decides who says yes. It never decides what counts as working. In every m
 | Push, open the draft PR, mark it ready | `trust-levels.md` | yes | yes |
 | Merge | `trust-levels.md` and `deliver` | yes, when the gate, the lenses and the approver pass. `RISK: high` does not stop it: write a notice | yes, the same, and an `ESCALATE` too |
 | The approver says `ESCALATE` | A person | Write a notice, then merge | Merge |
-| A protected path has to change | A person, with `/bloop:sign <id> write <path>` | Grant it with `bin/sign --as brainrod`, write a notice | Grant it with `bin/sign --as bypass` |
+| A protected path has to change | A person, with `/bloop:sign <id> write <path>` | Grant it with `bin/sign --as brainrot`, write a notice | Grant it with `bin/sign --as bypass` |
 | `STATUS: BLOCKED` for another reason | A person | Ask with `bin/qa ask` | Clear it: `/bloop:debug` for an unknown cause, back to `/bloop:plan` when the spec is wrong, a new issue through `/bloop:backlog` for missing work. Then carry on |
 | A menu with `← recommended` | `trust-levels.md` | The recommended option | The recommended option |
 | A menu with no recommendation | A person | Ask with `bin/qa ask` | Pick the option that keeps the pyramid strongest, write why |
@@ -52,7 +52,7 @@ Every answer gets a row in `## Answered by mode` in the issue's `auto.md`:
 
 ## Notices
 
-`brainrod` tells instead of asking. A notice is a line in `## Notices` in `auto.md`, repeated in the run's report:
+`brainrot` tells instead of asking. A notice is a line in `## Notices` in `auto.md`, repeated in the run's report:
 
 * `- <when> · RISK: high merged · <issue-id> · <what changed>`
 * `- <when> · escalation passed · <issue-id> · <the approver's reason, one line>`

@@ -26,7 +26,7 @@ Every question `loop.trustLevel` answered instead of a person, so nothing it dec
 
 ## Answered by mode
 
-Every question `brainrod` or `bypass` answered, with why. Empty in `normal` mode. `references/modes.md` says what a mode answers.
+Every question `brainrot` or `bypass` answered, with why. Empty in `normal` mode. `references/modes.md` says what a mode answers.
 
 | when | mode | skill | question | answer | why |
 | --- | --- | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Every question `brainrod` or `bypass` answered, with why. Empty in `normal` mode
 
 ## Notices
 
-What `brainrod` did without asking that a person should still know. One line each.
+What `brainrot` did without asking that a person should still know. One line each.
 
 - 2026-11-25T13:10Z · RISK: high merged · 2026-11-25-refresh-race · token refresh now retries once
 

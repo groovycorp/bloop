@@ -42,7 +42,7 @@ Every FR whose `status` is `unpicked` gets an issue. Run `/bloop:backlog` mode A
 
 ## Step 2 · Run the board
 
-Run `/bloop:auto --next`, with `--mode bypass` when the command had `--bypass`. Follow that skill exactly. In `bypass` and `brainrod`, `loop.autoBudget` caps one pass, not the run: when it runs out, go to step 3 and start a new pass.
+Run `/bloop:auto --next`, with `--mode bypass` when the command had `--bypass`. Follow that skill exactly. In `bypass` and `brainrot`, `loop.autoBudget` caps one pass, not the run: when it runs out, go to step 3 and start a new pass.
 
 ## Step 3 · Check the pass
 

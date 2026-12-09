@@ -5,9 +5,11 @@
 # and merge. Split into steps on purpose, because each one after the first
 # reaches outside this machine and needs the user's word first.
 #
-#   bin/ship <issue-id>             sync onto the base, re-run the gate, report. Local only
+#   bin/ship <issue-id>             record the issue folder onto the branch, sync onto
+#                                   the base, re-run the gate, report. Local only
 #   bin/ship <issue-id> --push      update the remote branch as well
-#   bin/ship <issue-id> --merge     merge it. Refuses unless synced and the gate is green
+#   bin/ship <issue-id> --merge     merge it. Refuses unless synced and the gate is green.
+#                                   Then brings the base in the main checkout up to date
 #   bin/ship <issue-id> --dry-run   say what that call would do, change nothing
 #
 # JSON goes to stdout for a skill. The sentences go to stderr for a person.
@@ -105,6 +107,7 @@ if [ "$DRY" = 1 ]; then
     "$(jstr "$TREE")" "$(jstr "$SYNC")" "$(jstr "$STYLE")" "$(jstr "$REMOTE")" "$DIRTY"
   {
     printf 'dry run, nothing was changed\n'
+    printf '  would run: bin/record %s, committing %s onto %s when it changed\n' "$ISSUE" "$DIR" "$BRANCH"
     [ "$DIRTY" != 0 ] && printf '  %s uncommitted files in %s would stop a real run\n' "$DIRTY" "$TREE"
     [ "$REMOTE" = origin ] && printf '  would fetch origin\n' || printf '  no origin, so everything stays local\n'
     if [ "$SYNC" = rebase ]; then
@@ -127,13 +130,27 @@ if [ "$DRY" = 1 ]; then
       if [ "$REMOTE" = origin ] && command -v gh >/dev/null 2>&1; then
         printf '  would run: gh pr merge %s --%s\n' "$BRANCH" "$STYLE"
       else
-        printf '  no gh or no origin, would merge locally: git merge --no-ff %s into %s\n' "$BRANCH" "$MAIN"
+        printf '  no gh or no origin, would merge locally: bin/record %s --settle --merge %s\n' "$ISSUE" "$BRANCH"
       fi
+      [ "$REMOTE" = origin ] && command -v gh >/dev/null 2>&1 \
+        && printf '  then would run: bin/record %s --settle, to pull %s into the main checkout\n' "$ISSUE" "$MAIN"
       printf '  risk is %s. whether that may merge unasked is the skill to decide, not this script\n' "$RISK"
     fi
   } >&2
   exit 0
 fi
+
+# The PR carries its own issue's record. Before the dirty check, because the
+# record commit touches the issue folder and nothing else
+RECORDED=false
+"$HERE/record" "$ISSUE" > "${TMPDIR:-/tmp}/bloop-record-$$" || {
+  rm -f "${TMPDIR:-/tmp}/bloop-record-$$"
+  printf 'bloop: could not record %s onto %s\n' "$DIR" "$BRANCH" >&2
+  exit 1
+}
+grep -q '"committed":true' "${TMPDIR:-/tmp}/bloop-record-$$" && RECORDED=true
+rm -f "${TMPDIR:-/tmp}/bloop-record-$$"
+DIRTY=$(git -C "$TREE" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
 
 [ "$DIRTY" = 0 ] || {
   printf 'bloop: %s has %s uncommitted files\n' "$TREE" "$DIRTY" >&2
@@ -177,22 +194,29 @@ if [ "$PUSH" = 1 ] && [ "$SYNCED" = true ] && [ "$GATE" = 0 ] && [ "$REMOTE" = o
 fi
 
 MERGED=false
+SETTLED=null
 SHA=''
 if [ "$MERGE" = 1 ]; then
   if [ "$SYNCED" != true ] || [ "$GATE" != 0 ]; then
     printf 'bloop: refusing to merge. synced=%s gate=%s\n' "$SYNCED" "$GATE" >&2
   elif [ "$REMOTE" = origin ] && command -v gh >/dev/null 2>&1; then
-    gh pr merge "$BRANCH" "--$STYLE" >/dev/null 2>&1 && MERGED=true
+    if gh pr merge "$BRANCH" "--$STYLE" >/dev/null 2>&1; then
+      MERGED=true
+      # The base now holds the issue folder, which the main checkout has untracked
+      SETTLED=false
+      "$HERE/record" "$ISSUE" --settle >/dev/null && SETTLED=true
+    fi
   else
-    git -C "$ROOT" merge --no-ff --no-edit "$BRANCH" >/dev/null 2>&1 && MERGED=true
+    SETTLED=false
+    "$HERE/record" "$ISSUE" --settle --merge "$BRANCH" >/dev/null && { MERGED=true; SETTLED=true; }
   fi
   [ "$MERGED" = true ] && SHA=$(git rev-parse --short "$MAIN" 2>/dev/null)
 fi
 
 printf '{"issue":%s,"branch":%s,"risk":%s,"base":%s,"sync":%s,"synced":%s,"conflicts":%s,' \
   "$(jstr "$ISSUE")" "$(jstr "$BRANCH")" "$(jstr "$RISK")" "$(jstr "$BASE")" "$(jstr "$SYNC")" "$SYNCED" "$CONFLICTS"
-printf '"gate":%s,"remote":%s,"pushed":%s,"merged":%s,"mergeStyle":%s,"sha":%s}\n' \
-  "$GATE" "$(jstr "$REMOTE")" "$PUSHED" "$MERGED" "$(jstr "$STYLE")" "$(jstr "$SHA")"
+printf '"gate":%s,"remote":%s,"recorded":%s,"pushed":%s,"merged":%s,"settled":%s,"mergeStyle":%s,"sha":%s}\n' \
+  "$GATE" "$(jstr "$REMOTE")" "$RECORDED" "$PUSHED" "$MERGED" "$SETTLED" "$(jstr "$STYLE")" "$(jstr "$SHA")"
 
 {
   if [ "$SYNCED" = true ]; then
@@ -205,6 +229,8 @@ printf '"gate":%s,"remote":%s,"pushed":%s,"merged":%s,"mergeStyle":%s,"sha":%s}\
   [ "$GATE" != 0 ] && [ "$GATE" != null ] && printf 'the gate failed after the sync, exit %s. back to box 4 Build\n' "$GATE"
   [ "$PUSH" = 1 ] && { [ "$PUSHED" = true ] && printf 'the remote branch is updated\n' || printf 'nothing was pushed\n'; }
   [ "$MERGE" = 1 ] && { [ "$MERGED" = true ] && printf 'merged as %s\n' "$SHA" || printf 'nothing was merged\n'; }
+  [ "$MERGED" = true ] && [ "$SETTLED" = false ] \
+    && printf 'the merge landed, but %s in the main checkout is behind. run bin/record %s --settle once it is on %s\n' "$MAIN" "$ISSUE" "$MAIN"
 } >&2
 
 # Exit 0 only when the branch is synced and the gate is green, so a skill can

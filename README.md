@@ -80,7 +80,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
 /bloop:bypass        one issue, end to end, with bloop deciding everything itself. Stops only for production, credentials and permissions
-/bloop:brainrod      say what you want: bloop clarifies once, then builds and merges with no approvals. Every check still has to pass
+/bloop:brainrot      say what you want: bloop clarifies once, then builds and merges with no approvals. Every check still has to pass
 /bloop:autopilot     run the loop until every requirement is merged. --bypass lets bloop decide everything
 /bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
@@ -99,6 +99,7 @@ bin/gate                         runs checks.sh and keeps the raw output as evid
 bin/trust                        measures the revert rate over two windows. --for trusted or autonomous says whether that level's bar is met
 bin/ship                         box 6 Deliver's lever: sync, re-gate, push, merge
 bin/archive                      moves a closed issue into .bloop/archive/, in a commit holding only the move
+bin/record                       copies an issue's folder onto its branch, so the PR carries its own record. --settle updates the base after the merge
 bin/status                       what the system can do right now: each requirement and journey, live or not
 bin/docs                         fills the managed blocks of the product docs from bin/status, --check finds stale ones
 bin/serve                        prepares and runs the /bloop:serve site on 127.0.0.1: docs, kanban, issue pages and Q&A
@@ -119,7 +120,7 @@ hooks/hooks.json                 SessionStart tells the agent where this repo st
 references/report-style.md       the shape of reports and menus, shared by every skill
 references/trust-levels.md       what supervised, trusted and autonomous each let /bloop:auto answer, and what none ever does
 references/diagram-rules.md      when to draw mermaid in an issue file, and when not to
-references/modes.md              what brainrod and bypass answer for a person, and what stays with a person
+references/modes.md              what brainrot and bypass answer for a person, and what stays with a person
 references/questions.md          how an agent writes a question a person with little context can answer
 references/code-rules.md         how to write code: the smallest change that is still complete
 references/comment-rules.md      which comments live and which die
@@ -160,7 +161,7 @@ skills/fuzz-swarm                outside the boxes: fuzz merged code, open an is
 skills/board                     outside the boxes: rebuild the board, report what waits on a person
 skills/auto                      outside the boxes: run the skill bin/job names, state by state, stop where a person decides
 skills/serve                     outside the boxes: product docs, the kanban and the Q&A page, on 127.0.0.1
-skills/bypass, brainrod, autopilot  outside the boxes: modes that answer for the person, see references/modes.md
+skills/bypass, brainrot, autopilot  outside the boxes: modes that answer for the person, see references/modes.md
 skills/report                    outside the boxes: a status report or a proposal, every number from a script
 skills/doctor                    outside the boxes: run bin/doctor, report each finding with its fix, apply the safe ones on a yes
 skills/rule                      outside the boxes: a rule in words becomes a lint, boundary or structural rule, proven bad fails and good passes

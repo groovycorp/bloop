@@ -5,7 +5,7 @@
 # reaches the files and the hooks that wait for it. /bloop:sign runs this, and
 # so does the issue page of /bloop:serve when a person presses its button. Only
 # a person starts either. An agent never runs it on its own, except with --as
-# inside a brainrod or bypass run that a person started. references/modes.md
+# inside a brainrot or bypass run that a person started. references/modes.md
 # says when.
 #
 #   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
@@ -29,7 +29,7 @@ ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
 cd "$ROOT" || exit 1
 
-usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as brainrod|bypass] [--by <name>]\n' >&2; exit 64; }
+usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as brainrot|bypass] [--by <name>]\n' >&2; exit 64; }
 [ $# -ge 2 ] || usage
 ISSUE=$1
 WHAT=$2
@@ -51,7 +51,7 @@ while [ "$n" -gt 0 ]; do
     *) set -- "$@" "$a" ;;
   esac
 done
-case "$AS" in ''|brainrod|bypass) ;; *) printf 'bloop: --as takes brainrod or bypass\n' >&2; exit 64 ;; esac
+case "$AS" in ''|brainrot|bypass) ;; *) printf 'bloop: --as takes brainrot or bypass\n' >&2; exit 64 ;; esac
 
 CONFIG=.bloop/config.json
 [ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }

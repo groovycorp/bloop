@@ -104,14 +104,14 @@ Once `bin/job` says `done`, move the folder out of the open issues:
 "$CLAUDE_PLUGIN_ROOT/bin/archive" <issue-id> --apply
 ```
 
-The first call changes nothing and says what would happen. The second moves the folder to the archive, in a commit that holds only the move.
+The first call changes nothing and says what would happen. The second moves the folder to the archive, in a commit that holds only the move. What box 6 wrote after the merge, such as `deliver.md` and this `retro.md`, gets a `chore(bloop): record` commit of its own just before it.
 
-It refuses in five cases. Report the reason and leave the folder where it is:
+It refuses in these cases. Report the reason and leave the folder where it is:
 
 * Not in the main checkout, or not on `loop.baseBranch`. A folder moved on a branch conflicts with the same folder on the base
 * The state is not `done`, `rejected`, or `rolled-back` with a `retro.md`
 * A worktree for the issue still exists
-* The issue folder has uncommitted changes, or something else is staged
+* Something else is staged
 * The archive already holds a folder with that id
 
 **Never move the folder by hand.** The checks above are the reason the script exists.

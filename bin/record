@@ -1,0 +1,128 @@
+#!/bin/sh
+# bloop · bin/record
+#
+# Issue files live in the main checkout, and the code lives on the issue's branch
+# in .worktrees/<id>. This copies the issue folder onto that branch and commits
+# it, so the PR carries the record of its own issue. bin/ship runs it before
+# every push and every merge.
+#
+#   bin/record <issue-id>                     copy the folder onto the branch, and commit
+#                                             it when it changed
+#   bin/record <issue-id> --settle            after a merge: bring the base branch in the
+#                                             main checkout up to date with origin
+#   bin/record <issue-id> --settle --merge <branch>
+#                                             the same, merging <branch> locally instead,
+#                                             for a project with no origin
+#
+# Git refuses to merge or pull over an untracked file, even an identical one, and
+# after the merge the base holds the folder too. --settle sets the main
+# checkout's copy aside, updates the base, then puts the copy back, so a file
+# written after the last record shows as a change and nothing is lost.
+#
+# JSON goes to stdout for a skill. The sentences go to stderr for a person.
+set -u
+
+ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+[ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
+cd "$ROOT" || exit 1
+
+ISSUE=''
+SETTLE=0
+MERGE_BRANCH=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --settle) SETTLE=1 ;;
+    --merge)  shift; MERGE_BRANCH=${1:-}; [ -n "$MERGE_BRANCH" ] || { printf 'bloop: --merge needs a branch\n' >&2; exit 64; } ;;
+    -*) printf 'bloop: unknown option %s\n' "$1" >&2; exit 64 ;;
+    *)  [ -n "$ISSUE" ] && { printf 'bloop: one issue at a time\n' >&2; exit 64; }
+        ISSUE=$1 ;;
+  esac
+  shift
+done
+[ -n "$ISSUE" ] || { printf 'usage: bin/record <issue-id> [--settle [--merge <branch>]]\n' >&2; exit 64; }
+[ -z "$MERGE_BRANCH" ] || [ "$SETTLE" = 1 ] || { printf 'bloop: --merge goes with --settle\n' >&2; exit 64; }
+
+CONFIG=.bloop/config.json
+[ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }
+sect() { tr -d ' \n' < "$CONFIG" 2>/dev/null | sed -n "s/.*\"$1\":{\([^}]*\)}.*/\1/p"; }
+val()  { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p"; }
+
+ISSUES_DIR=$(val "$(sect taskManagement)" issuesDir); [ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
+MAIN=$(val "$(sect loop)" baseBranch); [ -n "$MAIN" ] || MAIN=main
+DIR="$ISSUES_DIR/$ISSUE"
+[ -d "$DIR" ] || { printf 'bloop: no issue named %s\n' "$ISSUE" >&2; exit 1; }
+
+jstr() { [ -z "$1" ] && printf 'null' || printf '"%s"' "$1"; }
+
+# --- record ----------------------------------------------------------------------
+if [ "$SETTLE" = 0 ]; then
+  TREE=".worktrees/$ISSUE"
+  [ -d "$TREE" ] || { printf 'bloop: no worktree at %s, so there is no branch to record onto\n' "$TREE" >&2; exit 1; }
+
+  # An exact copy: a file deleted in the main checkout goes from the branch too
+  rm -rf "${TREE:?}/$DIR"
+  mkdir -p "$TREE/$DIR"
+  cp -R "$DIR/." "$TREE/$DIR/" || { printf 'bloop: could not copy %s into %s\n' "$DIR" "$TREE" >&2; exit 1; }
+  git -C "$TREE" add -A -- "$DIR" || exit 1
+
+  COMMITTED=false
+  SHA=''
+  if ! git -C "$TREE" diff --cached --quiet -- "$DIR"; then
+    FILES=$(git -C "$TREE" diff --cached --name-only -- "$DIR" | wc -l | tr -d ' ')
+    # The pathspec commits the folder and nothing else that might be staged
+    git -C "$TREE" commit -q -m "chore(bloop): record $ISSUE" -- "$DIR" || {
+      printf 'bloop: the record commit failed in %s. a commit hook may have refused it\n' "$TREE" >&2
+      exit 1
+    }
+    COMMITTED=true
+    SHA=$(git -C "$TREE" rev-parse --short HEAD)
+    printf 'recorded %s files of %s onto its branch as %s\n' "$FILES" "$ISSUE" "$SHA" >&2
+  else
+    printf 'the branch already holds %s as it is\n' "$DIR" >&2
+  fi
+  printf '{"issue":%s,"dir":%s,"committed":%s,"sha":%s}\n' "$(jstr "$ISSUE")" "$(jstr "$DIR")" "$COMMITTED" "$(jstr "$SHA")"
+  exit 0
+fi
+
+# --- settle ----------------------------------------------------------------------
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+[ "$BRANCH" = "$MAIN" ] || {
+  printf 'bloop: the main checkout is on %s, not %s, so its base cannot be updated here\n' "$BRANCH" "$MAIN" >&2
+  exit 1
+}
+if [ -z "$MERGE_BRANCH" ]; then
+  git remote get-url origin >/dev/null 2>&1 || { printf 'bloop: no origin to pull from. pass --merge <branch>\n' >&2; exit 1; }
+fi
+
+SAVE=$(mktemp -d) || exit 1
+cp -R "$DIR/." "$SAVE/" || { rm -rf "$SAVE"; printf 'bloop: could not set %s aside, nothing was changed\n' "$DIR" >&2; exit 1; }
+
+# Clear the folder the way git would have it: tracked files back to HEAD, the rest removed
+[ -n "$(git ls-files -- "$DIR" | head -1)" ] && git checkout -q HEAD -- "$DIR"
+git clean -fdq -- "$DIR"
+
+if [ -n "$MERGE_BRANCH" ]; then
+  git merge --no-ff --no-edit "$MERGE_BRANCH" >/dev/null 2>&1
+  RC=$?
+  # A merge that stopped half way must not stay half way under the copy put back below
+  [ "$RC" = 0 ] || git merge --abort >/dev/null 2>&1
+else
+  git pull --ff-only --quiet origin "$MAIN" >/dev/null 2>&1
+  RC=$?
+fi
+
+# Put the copy back either way. A file the base now holds unchanged stays clean
+mkdir -p "$DIR"
+cp -R "$SAVE/." "$DIR/"
+rm -rf "$SAVE"
+
+SETTLED=false
+[ "$RC" = 0 ] && SETTLED=true
+SHA=$(git rev-parse --short HEAD)
+printf '{"issue":%s,"dir":%s,"settled":%s,"base":%s,"sha":%s}\n' "$(jstr "$ISSUE")" "$(jstr "$DIR")" "$SETTLED" "$(jstr "$MAIN")" "$(jstr "$SHA")"
+if [ "$SETTLED" = true ]; then
+  printf '%s is up to date at %s, and %s is back as it was\n' "$MAIN" "$SHA" "$DIR" >&2
+else
+  printf 'bloop: %s could not be updated in the main checkout. %s is back as it was. a person updates %s\n' "$MAIN" "$DIR" "$MAIN" >&2
+  exit 1
+fi

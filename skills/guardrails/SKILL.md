@@ -232,7 +232,7 @@ Five numbers the whole plugin reads, so nobody hardcodes them.
 | `trustPreviousDays` | How long the window before it is | 30 |
 | `trustMinLandings` | How many landings a window needs before it counts at all | 5 |
 | `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | 12 |
-| `mode` | `normal`, or `brainrod` for a project that needs no approvals from its owner. See below | `normal` |
+| `mode` | `normal`, or `brainrot` for a project that needs no approvals from its owner. See below | `normal` |
 
 **One number, used in two places.** `maxRounds` caps both the correction ladder in box 4 Build and the review rounds in box 5 Review. Two separate numbers would mean two things to remember and two to tune.
 
@@ -252,7 +252,7 @@ Raise it when two things are true at once: reverts are rare and stable, and box 
 
 #### `mode`
 
-`normal` follows `trustLevel`. `brainrod` is for a project whose owner wants no approvals at all: bloop asks only to make a request clear, then builds, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists what it answers.
+`normal` follows `trustLevel`. `brainrot` is for a project whose owner wants no approvals at all: bloop asks only to make a request clear, then builds, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists what it answers.
 
 Ask it as a menu with `normal ← recommended`. Like `trustLevel`, only a person sets it. `bypass` is never a config value: it lives only in the `/bloop:bypass` and `/bloop:autopilot --bypass` commands a person types.
 
