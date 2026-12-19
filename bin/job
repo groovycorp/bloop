@@ -16,6 +16,9 @@
 #
 # The board is a view, never the truth. It is rebuilt from the files every time
 # and gitignored, because folders moved on two branches do not merge.
+#
+# .bloop/upstream/ holds problems whose fix is in the bloop plugin. They are
+# never issues of this project, so nothing here lists, counts or runs them.
 set -u
 
 # The main checkout, even when called from inside a worktree: issue files live
@@ -45,6 +48,7 @@ ISSUES_DIR=$(tm issuesDir); [ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
 # Both sit beside the issues folder, so a board symlink is always ../../<issues>/<id>
 ARCHIVE_DIR="$(dirname "$ISSUES_DIR")/archive"
 BOARD_DIR="$(dirname "$ISSUES_DIR")/board"
+UPSTREAM_DIR=.bloop/upstream
 
 if [ "$PROVIDER" != local ]; then
   printf 'bloop: provider is %s, so the issues do not live in this repo\n' "$PROVIDER" >&2
@@ -348,9 +352,18 @@ emit_one() {
   printf '    }'
 }
 
+# Never the upstream folder, even when issuesDir is set to its parent
 list_dirs() {
   [ -d "$1" ] || return 0
-  find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort
+  find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | while IFS= read -r d; do
+    [ "${d#./}" = "$UPSTREAM_DIR" ] || printf '%s\n' "$d"
+  done
+}
+
+# An id that names a plugin problem gets told where it is, not "no issue named"
+not_an_issue() {
+  [ -f "$UPSTREAM_DIR/$1.md" ] || return 1
+  printf 'bloop: %s is a plugin problem in %s/, not an issue of this project. bin/doctor --upstream drafts it for groovycorp/bloop\n' "$1" "$UPSTREAM_DIR" >&2
 }
 
 # The board folder an issue belongs in. Every folder is numbered so ls keeps this
@@ -429,6 +442,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ -n "$ONE" ] && [ "${ISSUES_DIR#./}/$ONE" = "$UPSTREAM_DIR" ]; then
+  printf 'bloop: %s/ holds plugin problems, not an issue\n' "$UPSTREAM_DIR" >&2
+  exit 1
+fi
+
 if [ "$BOARD" = 1 ]; then
   build_board
   exit 0
@@ -453,7 +471,7 @@ if [ "$DIRONLY" = 1 ]; then
   [ -n "$ONE" ] || { printf 'usage: bin/job --dir <issue-id>\n' >&2; exit 64; }
   if [ -d "$ISSUES_DIR/$ONE" ]; then printf '%s/%s/%s\n' "$ROOT" "$ISSUES_DIR" "$ONE"
   elif [ -d "$ARCHIVE_DIR/$ONE" ]; then printf '%s/%s/%s\n' "$ROOT" "$ARCHIVE_DIR" "$ONE"
-  else printf 'bloop: no issue named %s\n' "$ONE" >&2; exit 1
+  else not_an_issue "$ONE" || printf 'bloop: no issue named %s\n' "$ONE" >&2; exit 1
   fi
   exit 0
 fi
@@ -464,7 +482,7 @@ if [ -n "$ONE" ]; then
   elif [ -d "$ARCHIVE_DIR/$ONE" ]; then
     D="$ARCHIVE_DIR/$ONE"; ARCH=true
   else
-    printf 'bloop: no issue named %s in %s or %s\n' "$ONE" "$ISSUES_DIR" "$ARCHIVE_DIR" >&2
+    not_an_issue "$ONE" || printf 'bloop: no issue named %s in %s or %s\n' "$ONE" "$ISSUES_DIR" "$ARCHIVE_DIR" >&2
     exit 1
   fi
   printf '{\n  "issues": [\n'; emit_one "$D" "$ARCH"; printf '\n  ]\n}\n'
