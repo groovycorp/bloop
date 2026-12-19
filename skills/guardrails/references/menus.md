@@ -113,6 +113,39 @@ Format is `gofmt`. No need to ask.
 | 1 | **deptry** ← recommended | `deptry .` fails on a dependency nobody imports (`DEP002`) and an import with no dependency (`DEP001`). Unused imports and variables are already ruff's job |
 | 2 | Skip | `pyproject.toml` keeps growing |
 
+### The clean code rules in the gate
+
+Not a question. The rows marked `gate` in `${CLAUDE_PLUGIN_ROOT}/references/clean-code.md` go into the lint and typecheck the person already picked, in every mode. Say which rules were turned on. If the person refuses one, record it under **Skipped**, because `reviewer-code` is then the only thing that catches it.
+
+Every name below was checked against the tool's own docs. A rule that the installed version rejects has been renamed or moved group: look it up for that version, never drop it in silence.
+
+**TypeScript or JavaScript**
+
+| Where | What to turn on | Catches |
+| --- | --- | --- |
+| `tsconfig.json` | `"strict": true` and `"noUncheckedIndexedAccess": true` under `compilerOptions` | hidden `any`, an index read that may be `undefined` |
+| biome | `suspicious.noEmptyBlockStatements`, `suspicious.noExplicitAny` and `style.useThrowOnlyError` at `"error"`. `nursery.noFloatingPromises` at `"error"`, a nursery rule in Biome 2 | empty catch, explicit `any`, a thrown string, a floating promise |
+| eslint | `no-empty` with `allowEmptyCatch` left off. From typescript-eslint: `@typescript-eslint/no-explicit-any`, `@typescript-eslint/only-throw-error` and `@typescript-eslint/no-floating-promises`. The last two need typed linting, `parserOptions.projectService: true` | the same four |
+| oxlint | `--deny no-empty`. `typescript/no-floating-promises` needs `--type-aware` | empty catch, a floating promise |
+
+**Go**
+
+| Where | What to turn on | Catches |
+| --- | --- | --- |
+| golangci-lint | `errcheck`, already in the default set, so do not disable it. Add `linters.settings.errcheck.check-blank: true` in `.golangci.yml` | an error nobody reads, and `_ = f()` once `check-blank` is on |
+| `go vet` only | Nothing catches an ignored error. Say so, and recommend golangci-lint | |
+
+**Python**
+
+| Where | What to turn on | Catches |
+| --- | --- | --- |
+| ruff | `extend-select = ["S110", "BLE001"]` under `[tool.ruff.lint]`. `E722` is in ruff's default set, so leave it on | `try`/`except`/`pass`, `except Exception`, a bare `except` |
+| flake8 | `E722` only, on by default. flake8 has no rule of its own for the other two, so they stay with `reviewer-code` | a bare `except` |
+
+A comment inside an empty block hides it from `no-empty` and from Biome. That one is left to `clean-code`, which deletes the comment first.
+
+On a repo that already has code, a rule that fails the first run does not block setup. golangci-lint's `new-from-rev` below already limits `errcheck` to new code. For any other rule, leave it off, record today's count of findings under **Skipped**, and open an issue with `/bloop:backlog` to turn it on.
+
 ### Existing code: start from a ceiling
 
 On a repo that already has code, run the chosen check once before writing it into `checks.sh`. If it fails, do not ask the person to clean everything first. Record today's number as a ceiling the gate enforces, and tell the person the ceiling only goes down.

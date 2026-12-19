@@ -48,7 +48,7 @@ has "$FIX/.section" 'shortcut marker'
 has "$FIX/.section" 'A new repo starts at zero'
 has "$FIX/.section" 'pnpm dedupe --check'
 
-has "$S" '| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies |'
+has "$S" '| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies, the clean code rules |'
 has "$S" 'mode `lite`'
 has "$S" 'Never drop them to make the gate faster'
 grep -q '^description:.*duplicate code' "$S" || fail "the guardrails description does not mention duplicate code"

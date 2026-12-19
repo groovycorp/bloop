@@ -280,12 +280,12 @@ fi
 # The tools the config says checks.sh uses
 for t in $(cfg lint) $(cfg format) $(cfg typecheck | cut -d' ' -f1) $(cfg boundary) $(cfg duplicates) $(cfg unused) $(cfg unit | cut -d' ' -f1); do
   case "$t" in
-    golangci-lint|gofmt|go|eslint|biome|ruff|mypy|pytest|cargo|vitest|jest|tsc|jscpd|knip|pylint|deptry) bin=$t ;;
+    golangci-lint|gofmt|go|eslint|biome|oxlint|prettier|ruff|mypy|pytest|cargo|vitest|jest|tsc|jscpd|knip|pylint|deptry) bin=$t ;;
     depguard|dupl) bin=golangci-lint ;;
-    go-mod-tidy) bin=go ;;
+    go-mod-tidy|go-test) bin=go ;;
     *) continue ;;
   esac
-  case "$bin" in vitest|jest|eslint|biome|tsc|jscpd|knip) [ -d node_modules ] && continue ;; esac
+  case "$bin" in vitest|jest|eslint|biome|oxlint|prettier|tsc|jscpd|knip) [ -d node_modules ] && continue ;; esac
   has "$bin" || check tools "$bin" warn "The config names $t, but $bin is not on PATH, so checks.sh will fail" "Install $bin"
 done
 [ -f checks.sh ] && { [ -x checks.sh ] || check tools checks warn "checks.sh is not executable" "chmod +x checks.sh"; }

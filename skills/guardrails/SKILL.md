@@ -38,8 +38,8 @@ Work in this order. Anything the user skips gets skipped and recorded, with what
 
 | req | What it sets up | Files produced |
 | --- | --- | --- |
-| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies | config for the chosen tools + `.dependency-cruiser.cjs` |
-| 5 | unit tests, integration tests | config for vitest or whatever was chosen + Bruno or MSW |
+| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies, the clean code rules | config for the chosen tools + `.dependency-cruiser.cjs` + the `static` section |
+| 5 | unit tests, integration tests | config for vitest or whatever was chosen + Bruno or MSW + the `verification` section |
 | 6 | `checks.sh` | `checks.sh` |
 | 7 | prose and companions | `AGENTS.md`, `.claude/skills/`, `review.risk` and `companions` in config |
 | 8 | CI | `.github/workflows/checks.yml` + a PR title job when squashing |
@@ -56,6 +56,34 @@ Work in this order. Anything the user skips gets skipped and recorded, with what
 | 19 | product docs | the `docs` section, optional |
 
 Templates for every file live in the plugin's `templates/`. Copy and adjust to the answers. Never write one from scratch.
+
+### req 4 and 5 · what the config records
+
+**The clean code rules go in with the lint.** The rows marked `gate` in `${CLAUDE_PLUGIN_ROOT}/references/clean-code.md` are turned on in the lint and typecheck the person picked: tsconfig flags, an empty catch, a floating promise, an ignored Go error, Python's `except: pass`. `references/menus.md` lists the exact rule for each tool under "The clean code rules in the gate". It is not a question. A rule the person refuses goes under **Skipped**, because only `reviewer-code` catches it after that.
+
+**Record every tool picked in `.bloop/config.json`.** `bin/doctor` reads these keys to warn when a tool the gate runs is not installed, and `bin/gate` reads `verification.checks`. Use the words `bin/detect` prints, one tool name per key. A tool `bin/detect` does not know goes in as the name of its command. A step the person skipped has no key.
+
+```json
+"static": {
+  "lint": "biome",
+  "format": "biome",
+  "typecheck": "tsc",
+  "boundary": "dependency-cruiser",
+  "duplicates": "jscpd",
+  "unused": "knip"
+},
+"verification": { "unit": "vitest", "checks": "./checks.sh" }
+```
+
+| Key | Words `bin/detect` uses |
+| --- | --- |
+| `lint` | `biome` · `eslint` · `oxlint` · `ruff` · `golangci-lint` |
+| `format` | `biome` · `prettier` · `ruff` · `gofmt` |
+| `typecheck` | `tsc` · `mypy` |
+| `boundary` | `dependency-cruiser` · `eslint-plugin-boundaries` |
+| `duplicates` | `jscpd` · `dupl` · `pylint` |
+| `unused` | `knip` · `deptry` · `go-mod-tidy` |
+| `unit` | `vitest` · `jest` · `pytest` · `go-test` |
 
 ### req 6 · `checks.sh` is the local = CI promise
 
