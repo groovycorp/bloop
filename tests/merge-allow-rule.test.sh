@@ -17,13 +17,13 @@ has "$R/skills/init/SKILL.md" 'never write the rule yourself'
 has "$R/references/modes.md" "$RULE"
 has "$R/skills/deliver/SKILL.md" "$RULE"
 
-# The template holds the rule as JSON, escaped, and says when it goes in
-has "$R/templates/claude-settings.json" '"Bash(\"$CLAUDE_PLUGIN_ROOT/bin/ship\" --merge *)"'
+# The template has no permissions block, so copying it whole never adds the
+# rule without the yes
+lacks "$R/templates/claude-settings.json" 'ship'
 has "$R/templates/claude-settings.json" 'only when the person answers yes to the merge question'
 if command -v python3 >/dev/null 2>&1; then
-  got=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["permissions"]["allow"][0])' "$R/templates/claude-settings.json") \
-    || fail 'templates/claude-settings.json is not valid JSON'
-  [ "$got" = "$RULE" ] || fail "the template's rule reads as $got"
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit("permissions" in d)' "$R/templates/claude-settings.json" \
+    || fail 'templates/claude-settings.json is not valid JSON or has a permissions block'
 fi
 
 # deliver no longer says a chat yes cannot run the merge, and writes the command
