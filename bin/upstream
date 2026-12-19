@@ -1,0 +1,41 @@
+#!/bin/sh
+# bloop · bin/upstream
+#
+# A problem whose fix lives in the bloop plugin, not in this project, is written
+# to .bloop/upstream/<id>.md instead of .bloop/issues/. bin/job never reads that
+# folder, so plugin problems never sit on the project's board. bin/doctor
+# --upstream turns each file into a draft GitHub issue for groovycorp/bloop.
+#
+#   bin/upstream <slug>   create .bloop/upstream/<YYYY-MM-DD>-<slug>.md from
+#                         templates/upstream.md and print its path
+#
+# retro, debug and watch call this after they decide the fix is in the plugin.
+set -u
+
+ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+[ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+cd "$ROOT" || exit 1
+
+BIN=$(cd "$(dirname "$0")" && pwd)
+TEMPLATE="$(dirname "$BIN")/templates/upstream.md"
+DIR=.bloop/upstream
+
+[ $# -eq 1 ] || { printf 'usage: bin/upstream <slug>\n' >&2; exit 64; }
+SLUG=$1
+case "$SLUG" in
+  ''|-*|*[!a-z0-9-]*)
+    printf 'bloop: the slug is lowercase English, digits and hyphens, such as review-verdict-word\n' >&2
+    exit 64 ;;
+esac
+
+ID="$(date +%Y-%m-%d)-$SLUG"
+FILE="$DIR/$ID.md"
+if [ -e "$FILE" ]; then
+  printf 'bloop: %s already exists. Add to it instead of opening a second one\n' "$FILE" >&2
+  exit 1
+fi
+[ -f "$TEMPLATE" ] || { printf 'bloop: no template at %s\n' "$TEMPLATE" >&2; exit 1; }
+
+mkdir -p "$DIR"
+cp "$TEMPLATE" "$FILE"
+printf '%s/%s\n' "$ROOT" "$FILE"

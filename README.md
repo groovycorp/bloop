@@ -109,6 +109,7 @@ bin/rule-check                   proves a project rule: its bad example fails th
 bin/metrics                      DORA and our own numbers, read from the issue folders
 bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
 bin/qa                           the questions agents wait on, one file each in qa/: ask, answer, close, list
+bin/upstream                     writes .bloop/upstream/<id>.md for a problem whose fix is in the bloop plugin, never a project issue
 bin/sign                         records a person's signature: restate, plan, merge, or a write to a protected path. Only /bloop:sign runs it
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
@@ -123,6 +124,7 @@ references/diagram-rules.md      when to draw mermaid in an issue file, and when
 references/modes.md              what brainrot and bypass answer for a person, and what stays with a person
 references/questions.md          how an agent writes a question a person with little context can answer
 references/code-rules.md         how to write code: the smallest change that is still complete
+references/upstream.md           how retro, debug and watch tell a plugin problem from a project one, and where each goes
 references/comment-rules.md      which comments live and which die
 references/ux-review.md          the experience lens, with a 0 to 4 severity scale
 references/ui-review.md          the on-screen lens, including accessibility

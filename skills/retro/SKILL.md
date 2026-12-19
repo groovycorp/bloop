@@ -7,7 +7,7 @@ description: Closes box 6 Deliver by turning what went wrong into a permanent gu
 
 Box 6 Deliver, the last step, and the only one whose output changes the next issue.
 
-**Output** `retro.md` · an issue for every problem seen twice · a guardrail that exists
+**Output** `retro.md` · an issue for every problem seen twice · a guardrail that exists · `.bloop/upstream/<id>.md` for a problem whose fix is in the bloop plugin
 
 ## Standing rules
 
@@ -54,15 +54,18 @@ A problem the gate could never have caught, such as a product decision, still ge
 
 ## Step 2 · Repeated problems get an issue
 
-Seen twice or more, and the fix is bigger than this session?
+Seen twice or more, and the fix is bigger than this session? First, one question:
 
-```
-/bloop:backlog
-```
+**Does the fix live in this repo, or in the bloop plugin?** `${CLAUDE_PLUGIN_ROOT}/references/upstream.md` says how to tell.
 
-`FR: none`, because this came from a retro and not a requirement. Put the id in the table row.
+| The fix is in | What to do |
+| --- | --- |
+| This repo | `/bloop:backlog`, with `FR: none`, because this came from a retro and not a requirement. Put the id in the table row |
+| The plugin | `"$CLAUDE_PLUGIN_ROOT/bin/upstream" <slug>`, which writes `.bloop/upstream/<id>.md`. Fill it in, then put `upstream/<id>` in the table row. **Never open an issue in `.bloop/issues/` for it** |
 
-Set `REPEATS` to the number of such rows. **`bin/job` will not close the issue while one of them has no id.**
+Set `REPEATS` to the number of such rows. **`bin/job` will not close the issue while one of them has no id.** An `upstream/<id>` counts as an id.
+
+A lesson whose fix is in the plugin, even one seen once, gets an upstream file too. That file is the `what was added` of its row.
 
 ## Step 3 · Fix the pictures
 
