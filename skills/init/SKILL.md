@@ -116,6 +116,8 @@ Number them in order. An ADR is never edited after it is accepted: a later decis
 }
 ```
 
+**Keep a `mode` key that is already there**, for example one an installer wrote, and never pick one yourself. `/bloop:guardrails` asks the person for it in req 15. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what `lite`, `standard` and `strict` each answer. On a repo whose config still has `loop.trustLevel` or `loop.mode`, say that `bin/doctor --dry-run` shows the rewrite.
+
 **Never put a secret in `.bloop/config.json`.** This file enters git. Tokens live in environment variables.
 **Never put human-facing prose in this file.** Business, scope, dataflow and FR/NFR live in `ARCHITECTURE.md`. This file holds only what a script or hook reads at runtime.
 

@@ -1,21 +1,21 @@
 ---
 name: brainrot
-description: Lazy mode. You say what you want, bloop asks only what it needs to make it clear, then builds and merges it with no approvals from you. Every quality check still has to pass, and high risk is reported, not escalated. Only a person can start it, by typing /bloop:brainrot <what you want> or /bloop:brainrot <issue-id>.
+description: Lazy mode. You say what you want, bloop asks only what it needs to make it clear, then builds and merges it with no approvals from you, running in mode lite for that run. Every quality check still has to pass, and high risk is reported, not escalated. Only a person can start it, by typing /bloop:brainrot <what you want> or /bloop:brainrot <issue-id>.
 argument-hint: <what you want> | <issue-id>
 disable-model-invocation: true
-allowed-tools: Bash(*bin/job *), Bash(*bin/sign *), Bash(*bin/qa *), Bash(*bin/ship *), Bash(*bin/status*)
+allowed-tools: Bash(*bin/job *), Bash(*bin/mode*), Bash(*bin/sign *), Bash(*bin/qa *), Bash(*bin/ship *), Bash(*bin/status*)
 ---
 
 # brainrot
 
-**This skill belongs to no box.** It turns a request into merged work in mode `brainrot`: nobody approves anything, and the only questions are the ones that make the request clear.
+**This skill belongs to no box.** It turns a request into merged work in mode `lite`, for this run, whatever `mode` says in `.bloop/config.json`: nobody approves anything, and the only questions are the ones that make the request clear. **Say in your first line that this run is `lite`**, and what the config's mode is. A later version folds this command into `/bloop:auto` on a `lite` project.
 
 **Output** the request clarified, opened as issues, and driven to merged · `## Notices` in each `auto.md` for what you should still know
 
 ## Standing rules
 
 1. **Clear first, then quiet.** Every question goes at the start, in this chat, before any issue opens. Once the work runs, bloop answers by `${CLAUDE_PLUGIN_ROOT}/references/modes.md` and only asks again when something new and unclear turns up. Read `modes.md` before the first run
-2. **The pyramid of trust stands.** The architecture, static analysis, the gate, verification and the prose all have to pass. `brainrot` skips approvals, never checks
+2. **The pyramid of trust stands.** The architecture, static analysis, the gate, verification and the prose all have to pass. `lite` skips approvals, never checks
 3. **Tell, do not escalate.** `RISK: high`, an approver's `ESCALATE` and a granted protected path each get a notice, and the work goes on
 4. **Production, credentials and permissions stay with a person**, as in every mode
 5. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
@@ -27,7 +27,7 @@ allowed-tools: Bash(*bin/job *), Bash(*bin/sign *), Bash(*bin/qa *), Bash(*bin/s
 | --- | --- |
 | An issue id `bin/job` knows | Step 3 with that issue |
 | Words | Step 2 |
-| Nothing | Say the command takes a request or an issue id, and stop. To make every run of the project `brainrot`, a person sets `"mode": "brainrot"` under `loop` in `.bloop/config.json` |
+| Nothing | Say the command takes a request or an issue id, and stop. To make every run of the project `lite`, a person sets `"mode": "lite"` in `.bloop/config.json` |
 
 `ARCHITECTURE.md` must exist. Without it, say to run `/bloop:init` first, and stop.
 
@@ -46,21 +46,21 @@ Then open the work through `/bloop:backlog` with the clarified request, mode B. 
 
 ## Step 3 · Run it
 
-For each issue, run `/bloop:auto <issue-id> --mode brainrot`. Follow that skill exactly, with these changes:
+For each issue, run `/bloop:auto <issue-id> --mode lite`. Follow that skill exactly, with these changes:
 
-| In `auto` | In `brainrot` |
+| In `auto` | In this command |
 | --- | --- |
 | A question with an answer in `modes.md` | Answer it and carry on. Add the notice `modes.md` names |
 | A question `modes.md` leaves to a person | Ask with `bin/qa ask`, written as `references/questions.md` says, stop that issue with `waiting`, and go on to the next one |
 | `loop.autoBudget` ran out | Carry on while the issues still move. The stall rule still holds |
 
-A merge goes through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as brainrot`, and a protected path through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> write <path> --as brainrot`.
+A merge goes through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, and a protected path through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> write <path> --as lite`.
 
-An issue is done for `brainrot` once `deliver` merged it. Leave the deploy to the person.
+An issue is done for this command once `deliver` merged it. Leave the deploy to the person.
 
 ## Report
 
-**brainrot · stopped** `<reason>` · `<n>` issues
+**brainrot · stopped** `<reason>` · `<n>` issues · ran as `lite`
 
 | Issue | From | To | Notices |
 | --- | --- | --- | --- |

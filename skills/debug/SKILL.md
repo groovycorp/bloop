@@ -119,7 +119,7 @@ For a performance bug, record a baseline before the first probe. Each probe is t
 
 Every hypothesis in the round falsified? That is one round. Write a new set, using what the falsified ones ruled out, and add 1 to `ROUNDS`.
 
-**`ROUNDS` reaches `loop.maxRounds` with nothing confirmed?** Stop. Set `STATUS: BLOCKED` and write what was ruled out. Several rounds of wrong guesses mean the model of the system is wrong, and a human has to look. **Never start another round.**
+**`ROUNDS` reaches `maxRounds` from `"$CLAUDE_PLUGIN_ROOT/bin/mode"` with nothing confirmed?** Stop. Set `STATUS: BLOCKED` and write what was ruled out. Several rounds of wrong guesses mean the model of the system is wrong, and a human has to look. **Never start another round.**
 
 ## Step 6 · Root cause, and the check that proves it
 

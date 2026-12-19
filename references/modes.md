@@ -9,7 +9,7 @@
 | Mode | For | A person signs |
 | --- | --- | --- |
 | `lite` | A small project, a prototype, work for one person | Nothing per issue. bloop builds, reviews, merges and tells |
-| `standard` | Ordinary team work | The restate and the plan of each issue, and a merge that is `RISK: high` or escalated |
+| `standard` | Ordinary team work | The restate and the plan of each issue, a protected path, and a merge that is `RISK: high`, escalated, or touches a protected path |
 | `strict` | Money, auth, anything expensive to break | Every question, the merge included |
 
 `bin/mode` reads it, and `bin/job` carries it in its JSON and its `--brief` line. With no `mode` key, the mode is `strict`. A value that is not one of the three reads as `strict` too, so a typo never loosens anything.
@@ -99,6 +99,18 @@ A question goes through `bin/qa ask`, never into a chat the person may not be re
 <the body, from the template in questions.md>
 EOF
 ```
+
+## Moving between modes
+
+`bin/trust` measures whether reverts on the base branch are rare and stable. It is advice, never a gate: it changes nothing, and nothing waits on what it says.
+
+```sh
+"$CLAUDE_PLUGIN_ROOT/bin/trust"
+```
+
+On a `strict` project whose last two windows both hold at least `loop.trustMinLandings` landings, 5 by default, with a revert rate under `loop.revertCeiling`, it says the evidence would support `standard`. On `standard` or `lite`, a last window over the ceiling makes it suggest moving back to `strict`. Exits 1 only when there is nothing to measure. The window ends today and is `loop.trustWindowDays` long. The previous one sits right before it and is `loop.trustPreviousDays` long. Both default to 30. `--window`, `--previous`, `--days` and `--min` change them for one run.
+
+The recent `## Why the gate missed this` lines in `build.md` matter as much: box 5 Review should have stopped finding what the gate should have caught. **Never suggest a looser mode because the loop has been quiet for a while.** A person decides, and `lite` is a choice about the project, not something evidence earns.
 
 ## Older configs
 

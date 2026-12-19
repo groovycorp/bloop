@@ -14,7 +14,7 @@ allowed-tools: Bash(*bin/sign *), Bash(*bin/job *)
 
 ## Standing rules
 
-1. **Only a person starts this skill.** `disable-model-invocation` keeps an agent from calling it. An agent that needs a signature stops and tells the person the exact `/bloop:sign` command to type. It never runs `bin/sign` itself, not even after a yes in chat
+1. **Only a person starts this skill.** `disable-model-invocation` keeps an agent from calling it. An agent that needs a signature stops and tells the person the exact `/bloop:sign` command to type. It never runs `bin/sign` itself, not even after a yes in chat. The one exception is `bin/sign --as lite`, inside a `lite` run a person started, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. That signature names the mode, never a person
 2. **The command the person typed is the signature.** Do not ask again. Do not widen it: sign exactly the issue, the kind and the path that were typed
 3. **Never edit a signed line by hand.** `bin/sign` writes `CONFIRMED`, `APPROVED`, `APPROVED-BY`, `signatures.md` and `.bloop/grants.tsv`. The protect-paths hook blocks agent writes to the last two
 4. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report

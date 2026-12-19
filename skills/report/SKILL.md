@@ -74,7 +74,7 @@ Add `## Asks` after the bottom line. One decision each:
 
 * Every option's effect cites a number from the report above it, such as the pace or the projected date
 * An option the numbers cannot support says so: "no evidence it can"
-* Typical asks: cut or move a requirement to land the goal date · approve a plan that waits on a person · raise `loop.trustLevel`, which needs `bin/trust` and its revert rate beside the change failure rate, never throughput alone
+* Typical asks: cut or move a requirement to land the goal date · approve a plan that waits on a person · move the project to a looser `mode`, which needs `bin/trust` and its revert rate beside the change failure rate, never throughput alone
 
 ## Step 3 · Check it
 

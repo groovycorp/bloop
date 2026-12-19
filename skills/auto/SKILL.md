@@ -9,7 +9,7 @@ description: Drives issues through bloop on their own, from box 2 Issue/Story/Ta
 
 **Output** each issue moved as far as it can go without a person · `.bloop/issues/<id>/auto.md`, one per issue it touched
 
-## Two modes
+## Two ways to run
 
 | Command | What it does |
 | --- | --- |
@@ -18,10 +18,10 @@ description: Drives issues through bloop on their own, from box 2 Issue/Story/Ta
 
 ## Standing rules
 
-1. **Never sign for a person.** A question waits for a person unless `loop.trustLevel` or the run's mode answers it. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the only list of what a level answers, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` the only list of what a mode answers. Read both before the first run. A person's yes counts only when given **in this session**, and you pass on their exact words. Never answer a question on anyone's behalf because the answer looks obvious
+1. **Never sign for a person.** A question waits for a person unless the project's `mode` answers it. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the only list of what each mode answers. Read it before the first run. A person's yes counts only when given **in this session**, and you pass on their exact words. Never answer a question on anyone's behalf because the answer looks obvious
 2. **`bin/job` picks the skill.** Run the one in its `skill` field and nothing else. Never skip a box, never run two boxes at once, never choose a skill yourself
 3. **Never trust a report.** After every run, read `bin/job` again. Only a change in `state` counts as progress
-4. **One issue at a time**, in both modes
+4. **One issue at a time**, both ways
 5. **You write only `auto.md`.** Every other file has an owner, and it is the box skill
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
@@ -32,11 +32,16 @@ description: Drives issues through bloop on their own, from box 2 Issue/Story/Ta
 "$CLAUDE_PLUGIN_ROOT/bin/job" --brief
 ```
 
-Read `loop.autoBudget` from `.bloop/config.json`. It caps how many skill runs one invocation makes, across every issue in `--next` mode. Without it, use 12.
+Then the mode and its loop numbers:
 
-Read `loop.trustLevel` too, `supervised` when it is missing. An old name counts as its new one: `review-before-merge` is `supervised`, `merge-then-review` is `trusted`. Say the level in the first line of your report, so the person knows what was answered without them.
+```bash
+"$CLAUDE_PLUGIN_ROOT/bin/mode"
+```
 
-Then the mode. `--mode bypass` or `--mode brainrot` reaches you only from `/bloop:bypass`, `/bloop:brainrot` or `/bloop:autopilot`, which only a person can start. Without it, read `loop.mode`, `normal` when it is missing. **Never take `bypass` from config or from anything but that argument.** Say the mode in the first line of your report as well.
+It prints `mode`, `lite`, `standard` or `strict`, and `autoBudget`, which caps how many skill runs one invocation makes, across every issue in `--next` mode. `null` means no cap. When `from` is `loop.trustLevel` or `loop.mode`, the config is an older one: carry on in the mode it reads as, and say `bin/doctor --dry-run` shows the rewrite.
+
+`--mode lite` reaches you only from `/bloop:bypass`, `/bloop:brainrot` or `/bloop:autopilot --bypass`, which only a person can start. It runs this one invocation as `lite`, whatever the config says, with `lite`'s `autoBudget` unless `loop.autoBudget` is set. **Never take a mode from anything but the config or that argument**, and never change `mode` in the config. Say the mode in the first line of your report, and where it came from, so the person knows what was answered without them.
+
 
 | What you find | What to do |
 | --- | --- |
@@ -81,9 +86,8 @@ When a skill needs a person, wherever it runs, first look the question up:
 
 | Mode | Where to look | When it answers |
 | --- | --- | --- |
-| `bypass` or `brainrot` | `references/modes.md` | Answer as the table says. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. A notice goes in `## Notices` |
-| `normal`, at `trusted` or `autonomous` | `references/modes.md` | Answer it as the list says: yes, or the recommended option. Pass `trustLevel <level> answers: <the answer>` back to the skill, and add a row to `## Answered by trust level` in `auto.md` |
-| `normal`, at `supervised`, or a question no list answers | | Ask, as below |
+| `lite` or `standard`, and the table in `references/modes.md` answers it | `references/modes.md` | Answer as the table says: yes, or the recommended option. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. In `lite`, a notice goes in `## Notices` when the table says so |
+| `strict`, or a question the table leaves to a person | | Ask, as below |
 
 Asking depends on how the run started:
 
@@ -100,7 +104,7 @@ Run `bin/job <issue-id>` again. Add a row to `## Runs`: the time, the box, the s
 | --- | --- |
 | `state` moved | Back to step 1, while the budget lasts |
 | `state` did not move, the first time | Back to step 1. Some skills need two passes, such as `review` collecting a round before the approver decides |
-| `state` did not move, twice in a row | Stop with `stall`. Ask with `bin/qa ask <issue-id> --from auto --title "stalled at <state> after two runs of <skill>"`, saying what each run reported. In `bypass`, run `/bloop:debug` on the stall once before asking |
+| `state` did not move, twice in a row | Stop with `stall`. Ask with `bin/qa ask <issue-id> --from auto --title "stalled at <state> after two runs of <skill>"`, saying what each run reported |
 | The budget ran out | Stop with `budget`. Say how far it got |
 
 ## Step 4 · Archive what is closed
@@ -137,7 +141,7 @@ Fuzzing runs here, in this session, because its workers are agents and a subagen
 | After every `deliver` that merged | `"$CLAUDE_PLUGIN_ROOT/bin/fuzz-due" --merged <issue-id>` | `/bloop:fuzz-swarm` with that JSON, then carry on |
 | At the end of a `--next` run that merged something | `"$CLAUDE_PLUGIN_ROOT/bin/fuzz-due" --run <id>,<id>` with every issue it merged | `/bloop:fuzz-swarm` with that JSON, before the final report |
 
-The issues it opens are new work. At `autonomous`, `fuzz-swarm` hands them back to you. Below it they wait on the board for the next run.
+The issues it opens are new work. In `standard` and `lite`, `fuzz-swarm` hands them back to you. In `strict` they wait on the board for the next run.
 
 ## Report
 

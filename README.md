@@ -79,13 +79,23 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:report        how the work is going, with numbers. --proposal adds the decisions to make
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
-/bloop:bypass        one issue, end to end, with bloop deciding everything itself. Stops only for production, credentials and permissions
-/bloop:brainrot      say what you want: bloop clarifies once, then builds and merges with no approvals. Every check still has to pass
-/bloop:autopilot     run the loop until every requirement is merged. --bypass lets bloop decide everything
+/bloop:bypass        one issue, end to end, in mode lite for that run. Stops for production, credentials, permissions and real questions
+/bloop:brainrot      say what you want: bloop clarifies once, then builds and merges in mode lite for that run. Every check still has to pass
+/bloop:autopilot     run the loop until every requirement is merged, in the project's mode. --bypass runs it as lite
 /bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
 
 `init` reads the repo before asking anything. If the repo already has something set up, it skips that part and reports what is left.
+
+`mode` in `.bloop/config.json` sets how far bloop goes without you. Only a person sets it:
+
+| Mode | You sign |
+| --- | --- |
+| `lite` | Nothing per issue. bloop builds, reviews, merges and tells you |
+| `standard` | The restate and the plan of each issue, and any `RISK: high` merge |
+| `strict` | Every question, the merge included. The default when `mode` is missing |
+
+Production, deploys, rollbacks, credentials and permissions wait for you in every mode. `references/modes.md` has the full table. An older config with `loop.trustLevel` or `loop.mode` still works: `bin/doctor --dry-run` shows the rewrite and `bin/doctor --fix` applies it.
 
 ## What is in here
 
@@ -96,7 +106,7 @@ bin/detect                       reads the repo, returns JSON: what exists, what
 bin/job                          reads .bloop/issues/, returns JSON: which box each issue is in and which skill runs next. --board builds the board view, --next names the issue auto takes
 bin/work                         creates the worktree and branch <type>/<issue-id>, or <type>/<issue-id>-2 when the first one already landed
 bin/gate                         runs checks.sh and keeps the raw output as evidence
-bin/trust                        measures the revert rate over two windows. --for trusted or autonomous says whether that level's bar is met
+bin/trust                        measures the revert rate over two windows and advises whether the evidence supports a looser mode. Never a gate
 bin/ship                         box 6 Deliver's lever: sync, re-gate, push, merge
 bin/archive                      moves a closed issue into .bloop/archive/, in a commit holding only the move
 bin/record                       copies an issue's folder onto its branch, so the PR carries its own record. --settle updates the base after the merge
@@ -163,7 +173,7 @@ skills/fuzz-swarm                outside the boxes: fuzz merged code, open an is
 skills/board                     outside the boxes: rebuild the board, report what waits on a person
 skills/auto                      outside the boxes: run the skill bin/job names, state by state, stop where a person decides
 skills/serve                     outside the boxes: product docs, the kanban and the Q&A page, on 127.0.0.1
-skills/bypass, brainrot, autopilot  outside the boxes: modes that answer for the person, see references/modes.md
+skills/bypass, brainrot, autopilot  outside the boxes: run the loop as lite for one run, see references/modes.md
 skills/report                    outside the boxes: a status report or a proposal, every number from a script
 skills/doctor                    outside the boxes: run bin/doctor, report each finding with its fix, apply the safe ones on a yes
 skills/rule                      outside the boxes: a rule in words becomes a lint, boundary or structural rule, proven bad fails and good passes

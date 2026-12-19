@@ -301,15 +301,15 @@ Then confirm the stopping point: at most **5** findings per run across all worke
 | 1 | **Rebase** ← recommended | A clean line of history. Needs a force-push to the issue's own branch |
 | 2 | Merge the base in | No force-push, so review comments stay put. A merge commit per catch-up |
 
-**Which risk levels may merge without asking a person?**
+**In mode `standard`, which risk levels may merge without asking a person?** Skip this in `lite`, which merges every level, and in `strict`, where a person merges everything.
 
 | # | Option | Fits |
 | --- | --- | --- |
-| 1 | **Only low** ← recommended | The default everywhere until the project has shipped for a while |
-| 2 | Low and medium | A project with a strong gate and a `bin/trust` run that passes |
-| 3 | None, a person merges everything | Regulated work, or a team that wants to watch the loop first |
+| 1 | **Low and medium** ← recommended | What `standard` means: a person signs only the high-risk merges |
+| 2 | Only low | A team that wants to watch medium-risk merges for a while first |
+| 3 | None, a person merges everything | Then the project wants `strict` instead. Say so |
 
-High risk always waits for a person. It is not on this list because it is not a choice.
+In `standard` and `strict`, high risk always waits for a person. It is not on this list because it is not a choice.
 
 **Who ships?**
 
@@ -324,19 +324,19 @@ Ask what signals say a deploy went wrong, in the user's own words, and store the
 
 ## req 15 · loop limits
 
-Four numbers, asked as one question with sensible defaults rather than four prompts.
+The mode first, then the numbers, asked as few questions as possible.
 
-**How far may the loop go on its own?**
+**How far may bloop go without you?** This is the `mode` key. **No mode answers this menu**: it waits for a person in every mode, because only a person sets `mode`.
 
 | # | Option | What it means |
 | --- | --- | --- |
-| 1 | **Supervised** ← recommended | Every question waits for a person, the merge included |
-| 2 | Trusted | `/bloop:auto` answers routine questions itself. The merge still waits for a person |
-| 3 | Autonomous | As trusted, and low-risk work merges on its own when every condition in `deliver` holds |
+| 1 | `lite` | bloop builds, reviews and merges on its own. Every check still has to pass. `RISK: high` and escalations become notices. Fits a prototype or work for one person |
+| 2 | **`standard`** ← recommended | You sign the restate and the plan of each issue. Pushes and PRs happen on their own. `low` and `medium` risk merge on their own, `RISK: high` waits for you |
+| 3 | `strict` | Every question waits for you, the merge included. Fits money, auth, anything expensive to break |
 
-Start at 1 on any project that has not shipped yet. Moving up later needs evidence from `bin/trust --for <level>`, not a feeling, and only the user may do it.
+`${CLAUDE_PLUGIN_ROOT}/references/modes.md` has the full table. Production, deploys, rollbacks, credentials and permissions wait for a person in every mode. Say that with the menu.
 
-**What share of landings may be reverts before the loop stops earning more autonomy?**
+**What share of landings may be reverts before `bin/trust` stops suggesting a looser mode?**
 
 | # | Ceiling | Fits |
 | --- | --- | --- |
@@ -344,9 +344,9 @@ Start at 1 on any project that has not shipped yet. Moving up later needs eviden
 | 2 | 0.02 | Code where a revert is expensive, such as a payment path |
 | 3 | 0.10 | An early project that still moves fast on purpose |
 
-Only pick 2 or 3 on a project that has been running the loop for a while with few reverts. Say that plainly, and that a human is the only one who may raise it later.
+`bin/trust` only advises. It never changes the mode.
 
-Then confirm three numbers in one line, offering the defaults: correction and review rounds **3**, base branch **main**, agents at once **2**.
+Then confirm the numbers in one line, offering the mode's defaults: correction and review rounds **5** in `lite`, **3** otherwise; base branch **main**; agents at once **1** in `lite`, **2** otherwise; skill runs per `/bloop:auto` call, no cap in `lite`, **12** otherwise. Write a number into `loop` only when the person changes it, so the mode's default stays in force.
 
 ---
 

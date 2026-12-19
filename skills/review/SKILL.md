@@ -14,7 +14,7 @@ Box 5 Review. You are the driver. **You do not review anything yourself.** You o
 1. **Never review yourself.** If you form an opinion about the code, it belongs to a lens, not to you
 2. **Never edit code.** Changes go back to box 4 Build as a new round
 3. **Never set `APPROVED-BY`.** That line is a human signature, written only by `/bloop:sign`
-4. **Never mark a PR ready without asking.** That goes outside this machine. **At `trusted` or `autonomous`, or in mode `brainrot` or `bypass`, `/bloop:auto` may answer this for the person.** A mode's answer arrives as `mode <mode> answers: <answer>`, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what it may answer. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says when, and how the answer is recorded. Nobody else may
+4. **Never mark a PR ready without asking.** That goes outside this machine. **In mode `lite` or `standard`, `/bloop:auto` may answer this for the person.** Its answer arrives as `mode <mode> answers: <answer>`. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what each mode answers and how the answer is recorded. In `strict` the person confirms. Nobody else may
 5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. `bin/record` copies the folder onto the issue's branch, and `bin/ship` runs it before every push and merge, so the PR carries its own record. Never copy or commit the folder by hand.. Give every lens and the approver that absolute path in its brief
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
@@ -71,7 +71,7 @@ The rest follow `SURFACES` in `intake.md`.
 
 ## Step 3 · Run them in parallel
 
-Spawn the chosen agents at the same time, no more than `loop.concurrency` at once, and wait for all of them. Give each one the issue id and the round number. **Do not restate their rules**, they read their own references.
+Spawn the chosen agents at the same time, no more than the `concurrency` that `bin/mode` prints at once, and wait for all of them. Give each one the issue id and the round number. **Do not restate their rules**, they read their own references.
 
 A lens that fails to return is not a PASS. Report it and treat the round as incomplete.
 
@@ -98,7 +98,7 @@ On a second bad report, record the lens as unreliable this round, rename its fil
 
 Tell `build` that every `[must]` needs a line in `## Why the gate missed this`. A finding that reached review is a finding the gate let through, and that is worth more than the fix itself.
 
-**`loop.maxRounds` rounds at most**, which defaults to 3. The same number caps box 4 Build's correction ladder, so there is one thing to remember and one to tune. When they run out, stop and give it to a human: that many rounds of unresolved findings means the problem is in the plan or the shape, not in the code.
+**`maxRounds` rounds at most**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`. The same number caps box 4 Build's correction ladder, so there is one thing to remember and one to tune. When they run out, stop and give it to a human: that many rounds of unresolved findings means the problem is in the plan or the shape, not in the code.
 
 **All PASS** goes to step 6.
 

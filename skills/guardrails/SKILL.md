@@ -180,7 +180,7 @@ What box 6 Deliver may do on its own, and what it must always ask about.
 ```json
 "deliver": {
   "sync": "rebase",
-  "autoMerge": { "low": true, "medium": false, "high": false },
+  "autoMerge": { "low": true, "medium": true, "high": false },
   "deployCommand": null,
   "rollbackCommand": null,
   "watchFor": ["error rate", "p95 latency"]
@@ -190,90 +190,75 @@ What box 6 Deliver may do on its own, and what it must always ask about.
 | key | What it controls | Default |
 | --- | --- | --- |
 | `sync` | How a branch catches up with the base before merging, `rebase` or `merge` | `rebase` |
-| `autoMerge` | Which `RISK` levels may merge without asking, read from `intake.md` | low only |
+| `autoMerge` | In mode `standard`, which `RISK` levels may merge without asking, read from `intake.md`. `lite` and `strict` do not read it | low and medium |
 | `deployCommand` | The command that ships, when CI does not do it on merge | `null`, meaning CI owns it |
 | `rollbackCommand` | The command that undoes a deploy | `null` |
 | `watchFor` | What `watch` looks at after a deploy | the user's own list |
 
-**`autoMerge` for `high` is refused whatever the config says.** A high-risk change always waits for a person. That is a floor, not a setting, so there is no menu option that turns it off.
+**`autoMerge` for `high` is refused whatever the config says.** In `standard` and `strict` a high-risk change always waits for a person. That is a floor, not a setting, so there is no menu option that turns it off. Only `lite` merges it, with a notice, because a person chose `lite`.
 
 `sync: rebase` means a force-push to the issue's own branch. Say this out loud when writing the section: **the base branch is never force-pushed**, and a branch with open review comments is asked about first, because the push detaches those comments from their commits.
 
-**`deployCommand` and `rollbackCommand` are never run without the user saying so in that session**, at any `trustLevel`. They go outside this machine and they are hard to undo. The config records the command so nobody has to remember it. It does not grant permission to run it.
+**`deployCommand` and `rollbackCommand` are never run without the user saying so in that session**, in any `mode`. They go outside this machine and they are hard to undo. The config records the command so nobody has to remember it. It does not grant permission to run it.
 
 With `deployCommand: null`, bloop does not ship. CI does, on merge, and `watch` picks up from there. That is the normal case and the recommended one.
 
 ### req 15 · loop limits
 
-Five numbers the whole plugin reads, so nobody hardcodes them.
+The mode, then the numbers the whole plugin reads, so nobody hardcodes them.
 
 ```json
+"mode": "standard",
 "loop": {
-  "maxRounds": 3,
   "baseBranch": "main",
-  "concurrency": 2,
-  "trustLevel": "supervised",
   "revertCeiling": 0.05,
   "trustWindowDays": 30,
   "trustPreviousDays": 30,
-  "trustMinLandings": 5,
-  "autoBudget": 12
+  "trustMinLandings": 5
 }
 ```
 
+`mode` sits at the top level of `.bloop/config.json`, never inside `loop`.
+
 | key | What it controls | Default |
 | --- | --- | --- |
-| `maxRounds` | How many times box 4 Build may correct, and how many review rounds box 5 Review allows, before a human has to look | 3 |
+| `mode` | How far the loop goes without a person: `lite`, `standard` or `strict`. See below | `strict` when missing |
+| `maxRounds` | How many times box 4 Build may correct, and how many review rounds box 5 Review allows, before a human has to look | 5 in `lite`, 3 otherwise |
 | `baseBranch` | What `bin/work` cuts a branch from | `main` |
-| `concurrency` | How many agents run at once, in box 5 Review's lenses and in `fuzz-swarm` | 2 |
-| `trustLevel` | How far the loop may go without a human. See below | `supervised` |
-| `revertCeiling` | The share of landings that may be reverts before `bin/trust` says no | `0.05` |
+| `concurrency` | How many agents run at once, in box 5 Review's lenses and in `fuzz-swarm` | 1 in `lite`, 2 otherwise |
+| `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | no cap in `lite`, 12 otherwise |
+| `revertCeiling` | The share of landings that may be reverts before `bin/trust` stops suggesting a looser mode | `0.05` |
 | `trustWindowDays` | How far back `bin/trust`'s window reaches from today | 30 |
 | `trustPreviousDays` | How long the window before it is | 30 |
 | `trustMinLandings` | How many landings a window needs before it counts at all | 5 |
-| `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | 12 |
-| `mode` | `normal`, or `brainrot` for a project that needs no approvals from its owner. See below | `normal` |
+
+**Write `maxRounds`, `concurrency` and `autoBudget` only when the person picks a number of their own.** Left out, they follow the mode. Written in, they win over it. `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints the numbers in force.
 
 **One number, used in two places.** `maxRounds` caps both the correction ladder in box 4 Build and the review rounds in box 5 Review. Two separate numbers would mean two things to remember and two to tune.
 
-#### `trustLevel`
-
-| Level | What it allows |
-| --- | --- |
-| `supervised` | The default. Every question waits for a person, the merge included |
-| `trusted` | `/bloop:auto` answers the routine questions itself, such as confirming a restate or pushing. The merge still waits for a person |
-| `autonomous` | As `trusted`, and a merge happens on its own when every condition in `deliver` holds. `RISK: high` never does |
-
-`${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists exactly which questions each level answers, which none ever does, and how each answer is recorded. Older configs say `review-before-merge`, `merge-then-review` or `autonomous`. Read them as `supervised`, `trusted` and `autonomous`, and write the new name the next time this section is rewritten.
-
-**Only a human moves this up.** An agent may never raise it, the same rule as `CONFIRMED` and `APPROVED-BY`.
-
-Raise it when two things are true at once: reverts are rare and stable, and box 5 Review has stopped finding things the gate should have caught.
-
 #### `mode`
 
-`normal` follows `trustLevel`. `brainrot` is for a project whose owner wants no approvals at all: bloop asks only to make a request clear, then builds, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists what it answers.
+| Mode | What it allows |
+| --- | --- |
+| `lite` | No approvals. bloop builds, reviews, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops |
+| `standard` | A person signs the restate and the plan of each issue. `/bloop:auto` answers the routine git questions: push, draft PR, mark ready, push after sync. A merge happens on its own when every condition in `deliver` holds and `RISK` is `low` or `medium`. `RISK: high` or an escalation waits for `/bloop:sign <id> merge` |
+| `strict` | Every question waits for a person, the merge included |
 
-Ask it as a menu with `normal ← recommended`. Like `trustLevel`, only a person sets it. `bypass` is never a config value: it lives only in the `/bloop:bypass` and `/bloop:autopilot --bypass` commands a person types.
+`${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists exactly which questions each mode answers, which none ever does, and how each answer is recorded.
 
-**Both conditions are measured, not felt.**
+Ask it as the menu in `references/menus.md`, with `standard ← recommended`. **No mode answers that menu, and only a person sets `mode`.** An agent never writes a looser value than the person picked, and never changes it later. `/bloop:brainrot`, `/bloop:bypass` and `/bloop:autopilot --bypass` run one run as `lite` without touching the config.
+
+An older config sets the mode with `loop.trustLevel` or `loop.mode`. When this section is rewritten, write the top-level `mode` the person picks and leave both old keys out. `bin/doctor --dry-run` shows how an older config reads.
+
+**Moving to a looser mode is measured, not felt.**
 
 ```sh
-"$CLAUDE_PLUGIN_ROOT/bin/trust" --for <the level asked for>
+"$CLAUDE_PLUGIN_ROOT/bin/trust"
 ```
 
-It reads the base branch and prints the revert rate of two windows, against `revertCeiling`, and whether each level's bar is met. It writes nothing.
+It reads the base branch, prints the revert rate of two windows against `revertCeiling`, and says whether the evidence would support moving from `strict` to `standard`. It is advice: it writes nothing, exits 0 whenever there is history to measure, and nothing waits on what it says. The second thing to read is `## Why the gate missed this` in `build.md`, which records every `[must]` that review caught and the gate let through.
 
-| Going up to | `bin/trust --for <level>` exits 0 when | Why that bar |
-| --- | --- | --- |
-| `trusted` | the window holds at least `trustMinLandings` landings and its revert rate is under `revertCeiling` | `trusted` never merges on its own. A person still sees every change before `main` does, so one good window is enough |
-| `autonomous` | both the window and the previous one do. Rare **and** stable | `autonomous` merges on its own, so a good month has to be followed by another |
-
-The window ends today and is `loop.trustWindowDays` long. The previous one sits right before it and is `loop.trustPreviousDays` long. Both default to 30. A window with fewer landings than `loop.trustMinLandings`, 5 by default, counts as no evidence either way: the minimum is what stops a short window from passing on luck. `--window`, `--previous`, `--days` and `--min` change them for one run.
-
-The second condition comes from `## Why the gate missed this` in `build.md`, which records every `[must]` that review caught and the gate let through.
-
-When the user asks to raise `trustLevel`, run `bin/trust --for <that level>`, quote its numbers, and say what the recent `## Why the gate missed this` lines show. **Never raise it because the loop has been quiet for a while**, and never raise it yourself.
+When the user asks to loosen the mode, run `bin/trust`, quote its numbers, and say what the recent `## Why the gate missed this` lines show. **Never suggest it because the loop has been quiet for a while**, and never change `mode` yourself.
 
 ### req 9 · task management
 

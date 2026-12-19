@@ -1,9 +1,9 @@
 ---
 name: autopilot
-description: Runs the whole loop until the application is built. Opens issues for every requirement nobody picked up, drives them through every box, and starts again until every functional requirement in ARCHITECTURE.md is merged. --bypass lets bloop decide everything itself. Only a person can start it, by typing /bloop:autopilot or /bloop:autopilot --bypass.
+description: Runs the whole loop until the application is built. Opens issues for every requirement nobody picked up, drives them through every box, and starts again until every functional requirement in ARCHITECTURE.md is merged. --bypass runs it in mode lite for that run, with no approvals. Only a person can start it, by typing /bloop:autopilot or /bloop:autopilot --bypass.
 argument-hint: "[--bypass]"
 disable-model-invocation: true
-allowed-tools: Bash(*bin/job *), Bash(*bin/status*), Bash(*bin/sign *), Bash(*bin/qa *), Bash(*bin/ship *)
+allowed-tools: Bash(*bin/job *), Bash(*bin/mode*), Bash(*bin/status*), Bash(*bin/sign *), Bash(*bin/qa *), Bash(*bin/ship *)
 ---
 
 # autopilot
@@ -14,7 +14,7 @@ allowed-tools: Bash(*bin/job *), Bash(*bin/status*), Bash(*bin/sign *), Bash(*bi
 
 ## Standing rules
 
-1. **The mode comes from the command.** `--bypass` runs every issue in mode `bypass`. Without it, the mode is `loop.mode` from config, `normal` when missing. Read `${CLAUDE_PLUGIN_ROOT}/references/modes.md` and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` before the first pass
+1. **The mode comes from the command.** `--bypass` runs every issue in mode `lite` for this run, whatever the config says. Without it, the mode is the project's, from `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`. **Say the mode in your first line**, and with `--bypass`, that the run is `lite` because of it. Read `${CLAUDE_PLUGIN_ROOT}/references/modes.md` before the first pass. A later version folds this command into `/bloop:auto`
 2. **Done is what `bin/status` says**, never a feeling. Every FR is `merged` or `live`, and no issue is left with a skill to run
 3. **Every pass must move something.** A pass that moves no issue and opens none ends the run with `stall`
 4. **Production, credentials and permissions stay with a person**, in every mode. So does `ARCHITECTURE.md`: a missing requirement is asked about, never written
@@ -42,7 +42,7 @@ Every FR whose `status` is `unpicked` gets an issue. Run `/bloop:backlog` mode A
 
 ## Step 2 · Run the board
 
-Run `/bloop:auto --next`, with `--mode bypass` when the command had `--bypass`. Follow that skill exactly. In `bypass` and `brainrot`, `loop.autoBudget` caps one pass, not the run: when it runs out, go to step 3 and start a new pass.
+Run `/bloop:auto --next`, with `--mode lite` when the command had `--bypass`. Follow that skill exactly. In `lite`, `autoBudget` caps one pass, not the run: when it runs out, go to step 3 and start a new pass.
 
 ## Step 3 · Check the pass
 

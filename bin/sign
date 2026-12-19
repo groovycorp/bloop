@@ -4,9 +4,10 @@
 # Writes a person's signature into an issue, so an approval given by a person
 # reaches the files and the hooks that wait for it. /bloop:sign runs this, and
 # so does the issue page of /bloop:serve when a person presses its button. Only
-# a person starts either. An agent never runs it on its own, except with --as
-# inside a brainrot or bypass run that a person started. references/modes.md
-# says when.
+# a person starts either. An agent never runs it on its own, except with
+# --as lite inside a lite run: a project whose mode a person set to lite, or a
+# run a person started with /bloop:brainrot, /bloop:bypass or
+# /bloop:autopilot --bypass. references/modes.md says when.
 #
 #   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
 #   bin/sign <issue-id> plan                 APPROVED: yes in spec.md
@@ -29,7 +30,7 @@ ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
 cd "$ROOT" || exit 1
 
-usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as brainrot|bypass] [--by <name>]\n' >&2; exit 64; }
+usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as lite] [--by <name>]\n' >&2; exit 64; }
 [ $# -ge 2 ] || usage
 ISSUE=$1
 WHAT=$2
@@ -51,7 +52,12 @@ while [ "$n" -gt 0 ]; do
     *) set -- "$@" "$a" ;;
   esac
 done
-case "$AS" in ''|brainrot|bypass) ;; *) printf 'bloop: --as takes brainrot or bypass\n' >&2; exit 64 ;; esac
+# brainrot and bypass were the names of what is now lite. A signature names lite
+case "$AS" in
+  ''|lite) ;;
+  brainrot|bypass) AS=lite ;;
+  *) printf 'bloop: --as takes lite, the only mode that signs for a person\n' >&2; exit 64 ;;
+esac
 
 CONFIG=.bloop/config.json
 [ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }

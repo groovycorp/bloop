@@ -315,18 +315,17 @@ else
         "A person runs bin/doctor --fix. bin/doctor --dry-run shows the diff first. references/modes.md lists the old values"
     fi
   fi
-  # Whether the evidence already meets the next level's bar. Doctor says so, and
-  # raises nothing: only a person changes trustLevel
-  LEVEL=$(cfg trustLevel)
-  case "$LEVEL" in ''|review-before-merge) NEXT=trusted ;; supervised) NEXT=trusted ;; trusted|merge-then-review) NEXT=autonomous ;; *) NEXT='' ;; esac
-  if [ -n "$NEXT" ] && git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
-    TJ=$("$BIN/trust" --for "$NEXT" 2>/dev/null); TC=$?
+  # What the revert history says about the mode. Doctor passes the advice on
+  # and changes nothing: only a person changes mode
+  if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+    TJ=$("$BIN/trust" 2>/dev/null)
+    SUG=$(printf '%s' "$TJ" | sed -n 's/.*"suggest":"\([a-z]*\)".*/\1/p')
+    ADV=$(printf '%s' "$TJ" | sed -n 's/.*"advice":"\([^"]*\)".*/\1/p')
     WL=$(printf '%s' "$TJ" | sed -n 's/.*"window":{"days":\([0-9]*\),"landings":\([0-9]*\).*/\2 in \1 days/p')
-    if [ "$TC" = 0 ]; then
-      check config trustBar info "The evidence meets the bar for $NEXT: bin/trust --for $NEXT exits 0, window $WL" \
-        "A person may raise loop.trustLevel to $NEXT. bin/trust --for $NEXT shows the numbers"
-    else
-      check config trustBar ok "Not yet at the bar for $NEXT (window $WL). bin/trust --for $NEXT says why" ""
+    if [ -n "$SUG" ]; then
+      check config trust info "bin/trust advises: $ADV (window $WL)" "A person may set mode to $SUG. bin/trust shows the numbers"
+    elif [ -n "$ADV" ]; then
+      check config trust ok "bin/trust: $ADV (window $WL)" ""
     fi
   fi
   if [ "$MODE_NAME" != lite ] && ! printf '%s' "$FLAT" | grep -q '"autoBudget"'; then

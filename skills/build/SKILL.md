@@ -16,7 +16,7 @@ Box 4 Build. You are the driver. You loop over slices until there are none left.
 3. **One slice, one commit.** The commit message names the slice and the check
 4. **Before writing code, read `${CLAUDE_PLUGIN_ROOT}/references/code-rules.md` in full.** That is the whole standard
 5. **Read `companions.build` in `.bloop/config.json`.** Each row names a skill, when it applies and why. They are extra depth on top of `code-rules.md`, used before or after you write a slice, **never in place of it**. A skill the session does not have gets reported and skipped, and never blocks
-6. **Never push or open a PR without asking.** Those go outside this machine. The user confirms first. **At `trusted` or `autonomous`, or in mode `brainrot` or `bypass`, `/bloop:auto` may answer this for the person.** A mode's answer arrives as `mode <mode> answers: <answer>`, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what it may answer. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says when, and how the answer is recorded. Nobody else may
+6. **Never push or open a PR without asking.** Those go outside this machine. The user confirms first. **In mode `lite` or `standard`, `/bloop:auto` may answer this for the person.** Its answer arrives as `mode <mode> answers: <answer>`. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what each mode answers and how the answer is recorded. In `strict` the person confirms. Nobody else may
 7. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 8. **Language**: talk to the user in the language the user writes in. Everything written to disk, including commit messages, is English
 
@@ -69,7 +69,7 @@ Repeat until every row in `## Slices` in `spec.md` is done.
    ISSUE_DIR=$("$CLAUDE_PLUGIN_ROOT/bin/job" --dir <id>)
    "$CLAUDE_PLUGIN_ROOT/bin/gate" --evidence "$ISSUE_DIR/evidence/slice-N.md"
    ```
-5. **It fails**: fix what the error says and go back to 3. **No more than `loop.maxRounds` rounds**, which defaults to 3
+5. **It fails**: fix what the error says and go back to 3. **No more than `maxRounds` rounds**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`
 6. **It passes**: call `clean-comment` first, then commit, then call `evidence-pack` to record it
 
 ### The correction ladder
@@ -100,7 +100,7 @@ Write the answer into `## Why the gate missed this` in `build.md`, and with it t
 | **Add a skill or a rule file** | It needs judgement, but the same judgement every time. `/bloop:rule` records a text-only rule in `AGENTS.md` |
 | **Leave it to a human** | Genuinely a one-off judgement call |
 
-**Answering "leave it to a human" often is the signal that the gate is too weak.** It is allowed, but it has to be the reason, not the default. The same record is what box 1 Architecting reads when someone asks to raise `loop.trustLevel`, because a gate that keeps missing things is not ready for more autonomy.
+**Answering "leave it to a human" often is the signal that the gate is too weak.** It is allowed, but it has to be the reason, not the default. The same record is what a person reads before moving the project to a looser `mode`, because a gate that keeps missing things is not ready for more autonomy.
 
 A finding the gate could never have caught, such as a product decision, still gets a line saying so.
 
