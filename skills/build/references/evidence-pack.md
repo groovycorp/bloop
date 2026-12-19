@@ -1,8 +1,3 @@
----
-name: evidence-pack
-description: Capture proof that a slice really passed, from the raw output of bin/gate, into evidence/ and the table in build.md. Called by build. Use when recording proof a slice passed, or when the user says evidence, capture the run.
----
-
 # evidence-pack
 
 Evidence is what box 5 Review reads. **It is not the agent's word for it.**

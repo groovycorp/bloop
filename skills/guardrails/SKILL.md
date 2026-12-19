@@ -1,6 +1,6 @@
 ---
 name: guardrails
-description: Set up or change a project's guardrails in bloop. Lint, typecheck, format, boundary rules, duplicate code, unused code and dependencies, unit and integration tests, checks.sh, AGENTS.md, CI, task management, git strategy, commitlint, feature flags, secret scanning, dependency audit, Claude hooks, git hooks and the Handdraw board. Use when setting up linting, duplicate or unused code checks, tests, CI, git hooks, commit conventions, security scanning or agent rules, or when the user says guardrails, set up lint, set up CI, set up tests, add a hook.
+description: Sets up lint, tests, duplicate code and unused code checks, checks.sh, CI, hooks and secret scanning. Use for guardrails, set up lint, CI, add a hook.
 ---
 
 # guardrails

@@ -1,6 +1,6 @@
 ---
 name: approver
-description: Reads every review and the diff, verifies at least one acceptance criterion itself, then decides APPROVE or ESCALATE and writes decision.md. Never edits code. Called by review.
+description: Reads every review and the diff, checks a criterion itself, writes APPROVE or ESCALATE to decision.md. Called by review.
 ---
 
 # approver

@@ -1,8 +1,3 @@
----
-name: external-contract
-description: Record which outside systems this work depends on and what happens when they go down, into docs/external/<name>/README.md. Called by plan. Use when a change depends on a third party or another team's API, or when the user says external contract, we call their API.
----
-
 # external-contract
 
 The second half of step 4 in box 3 Planning. You record the things **we do not own**.
@@ -11,8 +6,8 @@ The second half of step 4 in box 3 Planning. You record the things **we do not o
 
 | | Owner | Who handles it |
 | --- | --- | --- |
-| The contract **we give** others, the API we serve | us | `/bloop:contract`, changing `openapi.yaml` as the first commit. Not this skill |
-| The contract **others give** us, the API we call | them | **this skill**, writing `docs/external/<name>/` |
+| The contract **we give** others, the API we serve | us | `/bloop:contract`, changing `openapi.yaml` as the first commit. Not this step |
+| The contract **others give** us, the API we call | them | **this step**, writing `docs/external/<name>/` |
 
 Confuse these and you will edit `openapi.yaml` for something you do not own, which changes nothing about their system.
 

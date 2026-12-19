@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Check a diff before committing, for comments that should not be there and for the code rules in references/clean-code.md, such as an empty catch, a call with no timeout or a secret in a log. Calls the comment-cleanser agent for the comments, reads the code itself, fixes what it accepts and reports each finding as [must] or [should] with its file and line. Use before committing, during review, or when the user says clean code, clean comments, the comments are noise, check this diff.
+description: Checks a diff before commit for noise comments via comment-cleanser and for the clean code rules, as [must] or [should]. Use for clean code, check this diff.
 ---
 
 # clean-code

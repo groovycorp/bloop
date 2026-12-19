@@ -17,7 +17,7 @@ So this file names ideas and states rules in our own words. If the session has a
 
 ## You cannot review a screen from a diff
 
-This lens needs the screenshot that `evidence-pack` captured. If a slice changed something a person sees and there is no screenshot, **that is itself a finding**: report it and say the visual review could not be done.
+This lens needs the screenshot that box 4 Build captured with `skills/build/references/evidence-pack.md`. If a slice changed something a person sees and there is no screenshot, **that is itself a finding**: report it and say the visual review could not be done.
 
 Reading markup tells you what was written, never what it looks like.
 

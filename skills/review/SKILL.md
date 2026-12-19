@@ -1,6 +1,6 @@
 ---
 name: review
-description: Opens box 5 Review of bloop. Runs the reviewer lenses in parallel against the evidence, collects their verdicts, loops back to Build on changes, then has the approver decide. Use when a built change is ready for review, or when the user says review this, check the PR.
+description: Box 5 Review. Runs the reviewer lenses on the evidence, loops back on changes, then the approver decides. Use for review this, check the PR.
 ---
 
 # review

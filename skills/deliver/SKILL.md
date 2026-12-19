@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Opens box 6 Deliver of bloop. Catches the branch up with the base, re-runs the gate, decides whether the merge may happen without asking, merges, and hands off to the deploy. Never deploys on its own. Use when an issue is approved and ready to land, or when the user says ship it, merge it, deliver.
+description: Box 6 Deliver. Syncs with the base, re-gates, merges when the mode allows, hands off the deploy. Use for ship it, merge it, deliver.
 ---
 
 # deliver

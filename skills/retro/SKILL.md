@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Closes box 6 Deliver by turning what went wrong into a permanent guardrail, using the correction ladder, and records the numbers from bin/metrics. Use after a deploy is healthy, or when the user says retro, what did we learn, close the issue.
+description: Closes box 6 by turning what went wrong into a permanent guardrail and records the metrics. Use for retro, what did we learn, close the issue.
 ---
 
 # retro

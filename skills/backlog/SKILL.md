@@ -1,6 +1,6 @@
 ---
 name: backlog
-description: Open issues for box 2 Issue/Story/Task, from the functional requirements in ARCHITECTURE.md or from a new request the user types in. Shows which FRs nobody has picked up and recommends where to start. Use when deciding what to work on next, opening issues from requirements, or when the user says backlog, what next, I want a feature.
+description: Box 2. Opens issues from unpicked FRs or a new request, and says where to start. Use for backlog, what next, I want a feature.
 ---
 
 # backlog

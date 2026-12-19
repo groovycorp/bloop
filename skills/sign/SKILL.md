@@ -1,6 +1,6 @@
 ---
 name: sign
-description: A person signs an approval in bloop. Signs the brief of a standard issue, confirms a restate, approves a plan, approves and runs a merge, or lets the agent write a protected path such as openapi.yaml or a migration. Only a person can start it, by typing /bloop:sign. Use when the user types /bloop:sign, or tell the user to type it when a step waits on their signature.
+description: A person signs a brief, restate, plan, merge or protected path. Only a person starts it. Tell the user to type /bloop:sign when a step waits on them.
 argument-hint: <issue-id> go | restate | plan | merge | write <path> [--hours N] · --all go
 disable-model-invocation: true
 allowed-tools: Bash(*bin/sign *), Bash(*bin/job *)

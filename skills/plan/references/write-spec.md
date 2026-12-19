@@ -1,8 +1,3 @@
----
-name: write-spec
-description: Write the body of the plan in box 3 Planning. Reads the real code, then writes Context, Acceptance criteria, Risks and Assumptions into spec.md. Called by plan. Use when writing the plan for an accepted issue, or when the user says write spec, find the files involved.
----
-
 # write-spec
 
 Step 2 of box 3 Planning. You are the one who goes and reads the real thing, then writes down where it is.
@@ -12,7 +7,7 @@ Step 2 of box 3 Planning. You are the one who goes and reads the real thing, the
 ## Rules
 
 1. **Never guess a file name.** Every path in `## Context` is a path you actually opened
-2. **Never write code.** Box 3 Planning does not touch code, except `prototyping`, which is a different skill
+2. **Never write code.** Box 3 Planning does not touch code, except `references/prototyping.md`, which is a different step
 3. **`restate.md` is binding.** What the human confirmed is the scope. Anything `intake.md` rescoped away is out of scope
 4. **Do not stop to ask.** `restate` already asked the user. Decide the rest yourself and write it under `## Assumptions`
 5. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
@@ -26,7 +21,7 @@ Step 2 of box 3 Planning. You are the one who goes and reads the real thing, the
 5. `openapi.yaml` if this work involves the API
 6. **The real code.** Find the actual files and components, do not guess at names
 
-## `## Context` is the heart of this skill
+## `## Context` is the heart of this step
 
 A table of real paths, each saying how it relates to this work.
 

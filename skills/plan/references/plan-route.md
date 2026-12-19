@@ -1,8 +1,3 @@
----
-name: plan-route
-description: Pick the reviewer and model for one piece of work from the RISK and SURFACES lines in intake.md, then write the header lines into spec.md. Called by plan. Use when deciding who reviews a change, or when the user says route, who reviews this.
----
-
 # plan-route
 
 Step 1 of box 3 Planning. You answer who has to look at this work.
@@ -40,4 +35,4 @@ When `restate.md` changed scope after an earlier routing, because a changed scop
 
 ## One caution
 
-This skill's answer has to be stable. The same input must give the same output every time. If it ever reduces to nothing but a config lookup, collapse it into a `bin/route` script, because a script is more reliably consistent than a model.
+This step's answer has to be stable. The same input must give the same output every time. If it ever reduces to nothing but a config lookup, collapse it into a `bin/route` script, because a script is more reliably consistent than a model.

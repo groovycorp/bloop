@@ -1,8 +1,3 @@
----
-name: write-check
-description: Write the check for a slice, failing first, before any code is written in box 4 Build. Called by build. Use when starting a slice, writing a failing test first, or when the user says write check, test first, red green.
----
-
 # write-check
 
 The first step of every slice. **The check always comes before the code.**

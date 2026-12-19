@@ -1,6 +1,6 @@
 ---
 name: reviewer-security
-description: Reviews a change for security: authentication, permissions, untrusted input, secrets and money. Reads the evidence, proves each finding, never edits code. Called by review.
+description: Reviews auth, permissions, untrusted input, secrets and money, proving each finding. Never edits code. Called by review.
 ---
 
 # reviewer-security

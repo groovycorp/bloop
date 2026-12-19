@@ -1,6 +1,6 @@
 ---
 name: reviewer-code
-description: Reviews a change for correctness, simplicity and fit with the repo's conventions, reading the evidence rather than rerunning the suite. Writes one review file. Never edits code. Called by review.
+description: Reviews correctness, simplicity and fit from the evidence. Never edits code. Called by review.
 ---
 
 # reviewer-code

@@ -1,6 +1,6 @@
 ---
 name: fuzz-swarm
-description: Sends one worker per attack angle at code that already merged, in parallel, keeps only breaks that reproduce, and opens an issue for each. Never edits code. Use for fuzzing, race hunting, stress testing, or when the user says fuzz, swarm, find what breaks.
+description: Fuzzes merged code with parallel workers and opens an issue per break that reproduces. Use for fuzz, stress test, find what breaks.
 ---
 
 # fuzz-swarm

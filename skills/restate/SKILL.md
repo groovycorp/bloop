@@ -1,6 +1,6 @@
 ---
 name: restate
-description: Opens box 2 Issue/Story/Task of bloop. Decides whether to take the work, then writes it back in our own words. Creates .bloop/issues/<id>/intake.md and restate.md. Use when starting a new piece of work, triaging an issue, deciding scope, or when the user says restate, take this work, is this worth doing.
+description: Box 2. Decides whether to take a piece of work, then restates it. Use for restate, take this work, triage, is this worth doing.
 ---
 
 # restate

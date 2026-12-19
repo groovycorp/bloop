@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Checks what this project and this machine need for bloop to work as the installed plugin expects - whether the plugin is out of date or shadowed by an older project install, missing tools, config keys that were renamed or added, ARCHITECTURE.md sections newer skills read, .gitignore lines, old issue files, and stale docs. Reports each with its fix, then offers to apply the safe ones. Use after updating bloop, when something behaves oddly, or when the user says doctor, check bloop, what do I need to update, is everything installed.
+description: Checks what this project and machine need for the installed bloop, then offers the safe fixes. Use after updating bloop, or for doctor, check bloop.
 ---
 
 # doctor

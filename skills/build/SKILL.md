@@ -1,11 +1,11 @@
 ---
 name: build
-description: Opens box 4 Build of bloop. Writes code one slice at a time in its own worktree, passes checks.sh on every slice, records evidence, then opens a draft PR. Use when implementing an approved plan, or when the user says build, start coding, next slice.
+description: Box 4 Build. Writes an approved plan slice by slice, check first, gate green with evidence, then a draft PR. Use for build, start coding, next slice.
 ---
 
 # build
 
-Box 4 Build. You are the driver. You loop over slices until there are none left.
+Box 4 Build. You are the driver. You loop over slices until there are none left. Two steps of the loop have their own file in `${CLAUDE_PLUGIN_ROOT}/skills/build/references/`: `write-check.md` and `evidence-pack.md`. Read each when its step comes, and follow it.
 
 **Output** code on branch `<type>/<issue-id>` · `build.md` at `STATUS: READY` · `evidence/` · a draft PR
 
@@ -26,8 +26,8 @@ Box 4 Build. You are the driver. You loop over slices until there are none left.
 | --- | --- |
 | `STATUS:` and the `## Round N` headings | this skill |
 | `## Why the gate missed this` | this skill |
-| Table rows, and files under `evidence/` | `evidence-pack` |
-| `## Acceptance criteria` | `evidence-pack` |
+| Table rows, and files under `evidence/` | `references/evidence-pack.md` |
+| `## Acceptance criteria` | `references/evidence-pack.md` |
 | `## Notes for reviewers` | this skill |
 
 ## Step 0 · Detect
@@ -61,7 +61,7 @@ Copy `templates/build.md` as a starting point if there is none.
 Repeat until every row in `## Slices` in `spec.md` is done.
 
 1. **Take the next slice** still marked `todo`, in table order. Never skip ahead
-2. **Call `write-check`**, which writes a check that genuinely fails
+2. **Write the check first**, as `${CLAUDE_PLUGIN_ROOT}/skills/build/references/write-check.md` says: a check that genuinely fails
 3. **Write code until it passes**, following `code-rules.md` and `clean-code.md`
 4. **Call `bin/gate`**
 
@@ -70,7 +70,7 @@ Repeat until every row in `## Slices` in `spec.md` is done.
    "$CLAUDE_PLUGIN_ROOT/bin/gate" --evidence "$ISSUE_DIR/evidence/slice-N.md"
    ```
 5. **It fails**: fix what the error says and go back to 3. **No more than `maxRounds` rounds**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`
-6. **It passes**: call `clean-code` first, then commit, then call `evidence-pack` to record it
+6. **It passes**: call `clean-code` first, then commit, then record it as `${CLAUDE_PLUGIN_ROOT}/skills/build/references/evidence-pack.md` says
 
 ### The correction ladder
 
@@ -107,7 +107,7 @@ A finding the gate could never have caught, such as a product decision, still ge
 ## Step 7 · All slices done
 
 1. Run `bin/gate --e2e` over the whole thing once more
-2. Have `evidence-pack` tick `## Acceptance criteria`
+2. Tick `## Acceptance criteria` as `references/evidence-pack.md` says
 3. Write `## Notes for reviewers`: what deserves a closer look · decisions made along the way · `MUST KILL` flags left unresolved
 4. Set `STATUS: READY`
 5. Run `"$CLAUDE_PLUGIN_ROOT/bin/record" <issue-id>` so the branch carries the issue folder

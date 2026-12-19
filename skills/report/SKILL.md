@@ -1,6 +1,6 @@
 ---
 name: report
-description: Writes a status report on how the work is going - goals, progress against requirements, capacity, competency, and what the agents did - from bin/metrics --report and bin/status, never from an impression. --proposal adds the decisions a person has to make, with options and a recommendation. Use when the user says report, status, how are we doing, progress report, weekly update, or write a proposal.
+description: Status report from bin/metrics and bin/status, never from impressions. --proposal adds decisions. Use for report, status, how are we doing.
 ---
 
 # report

@@ -1,6 +1,6 @@
 ---
 name: rule
-description: Adds a project rule such as "never call the database from a handler" or "never use fmt.Println", enforced by the strongest tool that can check it - the project's own linter, a boundary rule, ast-grep, or AGENTS.md when no machine can - and proves it works by showing a bad example fail and a good example pass. Use when the user says add a rule, never write code like this, forbid, ban, enforce, or when build, review or retro turns a correction into a guardrail.
+description: Adds a rule such as never call the db from a handler, enforced by the strongest tool and proven to bite. Use for add a rule, forbid, ban, enforce.
 ---
 
 # rule

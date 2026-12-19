@@ -1,6 +1,6 @@
 ---
 name: board
-description: Rebuilds the issue board by hand, one folder per state under .bloop/board/, then reports what waits on a person and what is broken. Use when the board looks stale, when no board exists yet, or when the user says board, rebuild the board, show the board, what is waiting on me.
+description: Rebuilds the issue board and reports what waits on a person. Use for board, show the board, what is waiting on me.
 ---
 
 # board

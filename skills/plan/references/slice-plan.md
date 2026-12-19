@@ -1,8 +1,3 @@
----
-name: slice-plan
-description: Cut the work in box 3 Planning into slices that each end in a check, then write the Slices table into spec.md. Called by plan. Use when breaking work into verifiable steps, or when the user says slice it, split the work, break into commits.
----
-
 # slice-plan
 
 Step 5 of box 3 Planning. You cut the work up until every piece can be proven.

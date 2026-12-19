@@ -1,6 +1,6 @@
 ---
 name: serve
-description: Opens bloop's local site for a project. Docs show what the product does and how to use it, Board shows every issue as a kanban whose cards open the issue so a person can read it and approve it, and Q&A shows the questions agents are waiting on, with diagrams, so a person can answer them in the browser. Refreshes docs/product/ first. Use when the user says serve, open the board, show the kanban, approve in the browser, answer the questions, Q&A, docs, product docs, or preview the docs.
+description: A local site with the product docs, a kanban to read and approve issues, and a Q&A page for waiting questions. Use for serve, open the board, answer questions.
 ---
 
 # serve

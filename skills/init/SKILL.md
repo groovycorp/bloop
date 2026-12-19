@@ -1,6 +1,6 @@
 ---
 name: init
-description: Opens the Architecting box of bloop. Reads what the repo already has, interviews the business and the tech stack, designs the codebase shape, writes ARCHITECTURE.md and .bloop/config.json, then hands off to contract and guardrails. Use when starting a new project, bootstrapping architecture or foundation, auditing what a repo already has, or when the user says init, start a project, set up the architecture, foundation setup.
+description: Box 1 Architecting. Reads the repo, interviews business and stack, writes ARCHITECTURE.md and .bloop/config.json. Use for init, start a project.
 ---
 
 # init

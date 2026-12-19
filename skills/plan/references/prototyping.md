@@ -1,11 +1,6 @@
----
-name: prototyping
-description: Write throwaway code to answer one open question, never merged, then record what was learned in spec.md. Called by plan, and usable from box 4 Build. Use when unsure whether an approach works, or when the user says prototype, spike, let us try it first.
----
-
 # prototyping
 
-Step 3 of box 3 Planning. Called when a decision is stuck on a question that gets answered by trying, not by thinking.
+Step 3 of box 3 Planning, and usable from box 4 Build. Read when a decision is stuck on a question that gets answered by trying, not by thinking.
 
 **What you produce is knowledge, not code.** The code gets thrown away.
 
@@ -44,7 +39,7 @@ Write `## Prototype` in `spec.md`, four lines.
 
 **You may write only this section of `spec.md`.** The rest has owners.
 
-If the result changes the plan, tell `plan` that `write-spec` has to redo `## Context`. Do not edit it yourself.
+If the result changes the plan, say that `## Context` has to be redone with `references/write-spec.md`. Do not edit it here.
 
 ## Done when
 

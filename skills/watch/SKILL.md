@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Checks whether production is behaving after a deploy, against the signals the approver named before the merge. Opens an issue when it is not, and never rolls back on its own. Use after a deploy, or when the user asks is it healthy, did the deploy go well, check production.
+description: Checks production after a deploy against the signals named before merge, and opens an issue when it misbehaves. Use for is it healthy, check production.
 ---
 
 # watch

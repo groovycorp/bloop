@@ -194,15 +194,15 @@ skills/backlog                   box 2 Issue/Story/Task: open issues from FRs or
 skills/debug                     box 2 Issue/Story/Task: prove the cause of a bug before anyone fixes it
 skills/restate                   box 2 Issue/Story/Task: take the work, then restate it
 skills/interview                 interview in rounds to sharpen a request, called by backlog
-skills/plan                      box 3 Planning: the driver, holding the loops and the gate
-skills/plan-route                box 3 Planning: pick reviewer and model from risk
-skills/write-spec                box 3 Planning: read the real code, write the plan body
-skills/prototyping               box 3 Planning: throwaway code to answer one question
-skills/external-contract         box 3 Planning: record the outside systems we depend on
-skills/slice-plan                box 3 Planning: cut the work until every piece has a check
-skills/build                     box 4 Build: the driver, looping over slices
-skills/write-check               box 4 Build: write the failing check before the code
-skills/evidence-pack             box 4 Build: capture proof that it really passed
+skills/plan                      box 3 Planning: the driver, holding the loops and the gate. Its steps, read when each starts:
+  references/plan-route.md         pick reviewer and model from risk
+  references/write-spec.md         read the real code, write the plan body
+  references/prototyping.md        throwaway code to answer one question
+  references/external-contract.md  record the outside systems we depend on
+  references/slice-plan.md         cut the work until every piece has a check
+skills/build                     box 4 Build: the driver, looping over slices. Its steps:
+  references/write-check.md        write the failing check before the code
+  references/evidence-pack.md      capture proof that it really passed
 skills/clean-code                box 4 Build: check a diff for noise comments and the clean-code rules before committing
 skills/review                    box 5 Review: run the lenses, hold the rounds, let the approver decide
 skills/deliver                   box 6 Deliver: sync, re-gate, decide the merge, hand off the deploy

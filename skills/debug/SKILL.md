@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Finds the root cause of a bug and proves it, without fixing anything. Builds a feedback loop that goes red, tests falsifiable hypotheses one at a time, then writes debug.md and a failing check for box 2 Issue/Story/Task. Use when a bug is reported, when box 4 Build runs out of rounds without knowing why, when watch sees a bad signal, or when the user says debug, diagnose, why is this broken, find the cause.
+description: Proves a bug's root cause without fixing it, leaving debug.md and a failing check. Use for debug, diagnose, why is this broken.
 ---
 
 # debug

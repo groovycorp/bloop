@@ -1,6 +1,6 @@
 ---
 name: auto
-description: Drives issues through bloop from box 2 Issue/Story/Task to the end of box 6 Deliver, stopping only where the project's mode leaves a decision to a person. Takes an issue id, --next for the next runnable issue, or --all to work the board until nothing runnable is left. Use when the user says auto, run it end to end, take it from here, next issue, work the board, build it all.
+description: Drives issues through every box in the project's mode. <id> for one, --next for the next runnable, --all for the whole board. Use for auto, take it from here, work the board.
 argument-hint: "<issue-id> | --next | --all"
 ---
 

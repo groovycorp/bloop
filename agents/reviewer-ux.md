@@ -1,6 +1,6 @@
 ---
 name: reviewer-ux
-description: Reviews a change for the experience a person will have: friction, attention, expectations and completion, rated on a severity scale. Reads evidence and screenshots, never edits code. Called by review.
+description: Reviews friction, attention, expectations and completion, by severity. Never edits code. Called by review.
 ---
 
 # reviewer-ux
