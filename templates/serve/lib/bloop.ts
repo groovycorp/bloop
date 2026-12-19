@@ -99,7 +99,7 @@ export function gitUserName(): Promise<string | null> {
 
 // What a person signs from the issue page. bin/sign's write kind, a grant on a
 // protected path, stays with /bloop:sign: it needs a path and a time to sign.
-export const SIGN_KINDS = ['restate', 'plan', 'merge'] as const;
+export const SIGN_KINDS = ['go', 'restate', 'plan', 'merge'] as const;
 export type SignKind = (typeof SIGN_KINDS)[number];
 
 export function signIssue(issue: string, kind: SignKind, by?: string): Promise<Result<string>> {
@@ -113,7 +113,7 @@ export interface IssueFile {
 
 // The files of one issue, in the order the loop writes them. A file in a folder,
 // such as review/round-1/review-code.md, sorts in after the file its folder follows.
-const FILE_ORDER = ['issue.md', 'debug.md', 'intake.md', 'restate.md', 'spec.md', 'build.md', 'decision.md', 'deliver.md', 'retro.md', 'auto.md', 'signatures.md'];
+const FILE_ORDER = ['issue.md', 'debug.md', 'intake.md', 'restate.md', 'spec.md', 'brief.md', 'build.md', 'decision.md', 'deliver.md', 'retro.md', 'auto.md', 'signatures.md'];
 const FOLDER_AFTER: Record<string, string> = { evidence: 'build.md', review: 'build.md' };
 const rank = (name: string) => {
   const [top, ...rest] = name.split('/');
@@ -155,10 +155,15 @@ export function pendingSignatures(issue: Issue, files: IssueFile[]): PendingSign
   const decision = text('decision.md');
   const pending: PendingSignature[] = [];
   const confirmed = header(restate, 'CONFIRMED') === 'yes';
-  if (restate !== undefined && !confirmed) {
+  // standard signs the restate and the plan together, on the brief
+  if (issue.state === 'awaiting-go') {
+    pending.push({ kind: 'go', file: 'brief.md', label: 'Sign the brief', explain: 'Sets CONFIRMED: yes in restate.md and APPROVED: yes in spec.md, and grants the protected paths the brief lists. Box 4 Build starts from it.' });
+    return pending;
+  }
+  if (restate !== undefined && !confirmed && issue.state === 'awaiting-human') {
     pending.push({ kind: 'restate', file: 'restate.md', label: 'Confirm the scope', explain: 'Sets CONFIRMED: yes in restate.md. Box 3 Planning starts from it.' });
   }
-  if (spec !== undefined && confirmed && header(spec, 'APPROVED') !== 'yes') {
+  if (spec !== undefined && confirmed && header(spec, 'APPROVED') !== 'yes' && issue.state === 'awaiting-approval') {
     pending.push({ kind: 'plan', file: 'spec.md', label: 'Approve the plan', explain: 'Sets APPROVED: yes in spec.md. Box 4 Build starts from it.' });
   }
   const verdict = decision?.split('\n', 1)[0].trim();

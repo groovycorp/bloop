@@ -6,7 +6,7 @@ import { NameField, useSignerName } from '@/components/signer-name';
 
 interface Props {
   issue: string;
-  kind: 'restate' | 'plan' | 'merge';
+  kind: 'go' | 'restate' | 'plan' | 'merge';
   label: string;
   // The git user name, or null when the person must type a name
   signer: string | null;

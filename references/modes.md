@@ -48,14 +48,14 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the approver pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge` |
 | Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge` | A person, with `/bloop:sign <id> merge` |
 | The approver says `ESCALATE` | Write a notice, then merge | A person | A person |
-| A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | A person, with `/bloop:sign <id> write <path>` | A person, with `/bloop:sign <id> write <path>` |
+| A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | Granted by the brief's signature when `## Protected paths to be written` lists it. Any other path: a person, with `/bloop:sign <id> write <path>` | A person, for each path, with `/bloop:sign <id> write <path>` |
 | `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
 | Change `mode` | A person | A person | A person |
 
 ## The brief, in `standard`
 
-`standard` stops once per issue, before anything is built. `restate` writes `restate.md` and does not ask. `plan` runs straight after, writes `spec.md`, then assembles `brief.md` from `templates/brief.md`: what we will do and not do, the slices, the `RISK`, the decisions left to a person, and the protected paths the plan will write. `bin/job` holds the issue at `awaiting-go` and names the command. A person reads that one page and signs it.
+`standard` stops once per issue, before anything is built. `restate` writes `restate.md` and does not ask. `plan` runs straight after, writes `spec.md`, then assembles `brief.md` from `templates/brief.md`: what we will do and not do, the slices, the `RISK`, the decisions left to a person, and the protected paths the plan will write. `bin/job` holds the issue at `awaiting-go` and names the command. A person reads that one page and signs it with `/bloop:sign <id> go`, or signs every brief that waits with `/bloop:sign --all go`. The signature writes `CONFIRMED: yes` and `CONFIRMED-BY` into `restate.md`, `APPROVED: yes` and `APPROVED-BY` into `spec.md`, and grants exactly the paths the brief lists, so box 4 Build does not stop for them.
 
 ## Loop numbers
 
@@ -71,7 +71,7 @@ Each mode brings its own defaults for three keys of `loop`. **A number written i
 
 A line a mode writes names the mode, never a person, so anyone reading it later can tell a person's yes from the mode's:
 
-* `CONFIRMED-BY: mode <mode>` in `restate.md`
+* `CONFIRMED-BY: mode <mode>` in `restate.md`. `/bloop:sign <id> go` writes `CONFIRMED-BY` and `APPROVED-BY` with the person's name, never a mode's
 * `APPROVED-BY: mode <mode>` in `spec.md`
 * `APPROVED-BY` in `decision.md`, and every protected-path grant, through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <id> <kind> --as <mode>`. `bin/sign` records `mode <mode>` and the person who started the run
 

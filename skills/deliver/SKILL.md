@@ -76,7 +76,7 @@ The four conditions of `standard`:
 | `RISK` is `low` or `medium`, and a level `deliver.autoMerge` allows | `intake.md`, and the config |
 | The gate passed **after** the sync | the `gate` field from step 1 |
 | The approver decided `APPROVE`, not `ESCALATE` | `decision.md` |
-| Nothing in `## Context` touches a protected path | `spec.md`, against `.claude/settings.json` |
+| Every protected path the change touches is listed under `## Protected paths to be written` in the brief a person signed with `go` | `spec.md` and `brief.md`, against the `bloop:managed protect-paths` block of `.claude/hooks/protect-paths.sh` |
 
 **In `standard` and `strict`, `RISK: high` is refused whatever the config says.** It is a floor, not a setting. Only `lite` merges it, with a notice.
 
