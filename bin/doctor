@@ -6,14 +6,23 @@
 # that were renamed or added, sections ARCHITECTURE.md lacks, .gitignore lines,
 # issue files from older versions, and docs that drifted. Reads only. Fixes nothing.
 #
-#   bin/doctor            JSON to stdout: one object per check. A summary line to stderr
-#   bin/doctor --offline  skip the one network call, the plugin's latest version
+#   bin/doctor             JSON to stdout: one object per check. A summary line to stderr
+#   bin/doctor --offline   skip the one network call, the plugin's latest version
+#   bin/doctor --upstream  list .bloop/upstream/ and print a draft GitHub issue for
+#                          groovycorp/bloop from each one not yet sent. Plain text.
+#                          Never posts and never touches the network. Exits 0
 #
 # Each check is ok, info, warn or fail, with what is wrong and the fix.
 set -u
 
-OFFLINE=0
-case "${1:-}" in --offline) OFFLINE=1 ;; '') ;; *) printf 'usage: bin/doctor [--offline]\n' >&2; exit 64 ;; esac
+OFFLINE=0; UPSTREAM=0
+for a in "$@"; do
+  case "$a" in
+    --offline) OFFLINE=1 ;;
+    --upstream) UPSTREAM=1 ;;
+    *) printf 'usage: bin/doctor [--offline | --upstream]\n' >&2; exit 64 ;;
+  esac
+done
 
 ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
@@ -22,6 +31,8 @@ cd "$ROOT" || exit 1
 BIN=$(cd "$(dirname "$0")" && pwd)
 PLUGIN=$(dirname "$BIN")
 CONFIG=.bloop/config.json
+UPSTREAM_DIR=.bloop/upstream
+UPSTREAM_REPO=groovycorp/bloop
 FLAT=$( { tr -d '\n' < "$CONFIG"; } 2>/dev/null | tr -s ' ')
 
 OUT=''; N_OK=0; N_INFO=0; N_WARN=0; N_FAIL=0
@@ -38,6 +49,46 @@ cfg() { printf '%s' "$FLAT" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\
 RUNNING=$(basename "$PLUGIN")
 if git -C "$PLUGIN" rev-parse --short=12 HEAD >/dev/null 2>&1; then
   RUNNING=$(git -C "$PLUGIN" rev-parse --short=12 HEAD)   # a local clone, loaded in place
+fi
+
+# --- upstream drafts ---------------------------------------------------------------
+# Plugin problems the project found, as GitHub issues a person may post. Only
+# local files are read: the drafts are shown, never sent.
+up_files() { [ -d "$UPSTREAM_DIR" ] && find "$UPSTREAM_DIR" -mindepth 1 -maxdepth 1 -type f -name '*.md' | sort; }
+up_header() { sed -n "s/^$2:[[:space:]]*//p" "$1" | head -1; }
+up_title() { t=$(sed -n 's/^# //p' "$1" | head -1); printf '%s' "${t:-$(basename "$1" .md)}"; }
+up_unsent() { s=$(up_header "$1" SENT); [ -z "$s" ] || [ "$s" = no ]; }
+
+if [ "$UPSTREAM" = 1 ]; then
+  FILES=$(up_files)
+  if [ -z "$FILES" ]; then
+    printf 'bloop doctor --upstream: no plugin problems in %s/\n' "$UPSTREAM_DIR"
+    exit 0
+  fi
+  N=0; U=0
+  for f in $FILES; do N=$((N+1)); up_unsent "$f" && U=$((U+1)); done
+  printf 'bloop doctor --upstream: %s plugin problems in %s/, %s not sent to %s\n\n' "$N" "$UPSTREAM_DIR" "$U" "$UPSTREAM_REPO"
+  for f in $FILES; do
+    if up_unsent "$f"; then st='not sent'; else st="sent $(up_header "$f" SENT)"; fi
+    printf '  %s  %s  %s\n' "$(basename "$f" .md)" "$st" "$(up_title "$f")"
+  done
+  i=0
+  for f in $FILES; do
+    up_unsent "$f" || continue
+    i=$((i+1))
+    printf '\n--- draft %s of %s · %s\n' "$i" "$U" "$f"
+    printf 'repo:  %s\n' "$UPSTREAM_REPO"
+    printf 'title: %s\n' "$(up_title "$f")"
+    printf 'body:\n\n'
+    sed -n '/^## /,$p' "$f"
+    printf '\n---\n'
+    pf=$(up_header "$f" PLUGIN-FILE)
+    [ -n "$pf" ] && printf 'Plugin file: `%s`\n' "$pf"
+    printf 'bloop version: %s\n' "$RUNNING"
+    printf -- '--- end of draft %s\n' "$i"
+  done
+  printf '\nNothing was posted. Post a draft only after a person says yes to it, then set its SENT line to the issue URL.\n'
+  exit 0
 fi
 
 LATEST=''
@@ -198,6 +249,12 @@ if [ -x "$BIN/job" ] && [ -f "$CONFIG" ]; then
   DONE=$(printf '%s' "$COUNTS" | sed -n 's/.*"done": \([0-9]*\).*/\1/p')
   [ "${DONE:-0}" -gt 0 ] && check issues archive info "Closed issues still among the open ones: $DONE" "bin/archive <id> --apply, on the base branch"
 fi
+
+# --- upstream ----------------------------------------------------------------------
+UNSENT=0
+for f in $(up_files); do up_unsent "$f" && UNSENT=$((UNSENT+1)); done
+[ "$UNSENT" -gt 0 ] && check upstream unsent info "Plugin problems in $UPSTREAM_DIR/ not yet sent to $UPSTREAM_REPO: $UNSENT" \
+  "bin/doctor --upstream drafts a GitHub issue from each. Post one only when a person says yes"
 
 # --- project rules -----------------------------------------------------------------
 if [ -d .bloop/rules ]; then

@@ -42,7 +42,7 @@ One table per area that has anything above `ok`, most serious first:
 | --- | --- | --- |
 | warn | the `message` | the `fix` |
 
-The areas, in this order: `plugin` · `tools` · `config` · `architecture` · `gitignore` · `issues` · `docs`.
+The areas, in this order: `plugin` · `tools` · `config` · `architecture` · `gitignore` · `issues` · `upstream` · `docs`.
 
 With nothing above `ok`, say in one line that bloop is up to date here, and stop.
 
@@ -56,6 +56,7 @@ Ask once per group, with the commands in full, and apply only what the user says
 | `.gitignore` | Append the missing lines |
 | `lefthook` hooks not installed | `lefthook install` |
 | Stale docs | `"$CLAUDE_PLUGIN_ROOT/bin/docs"`, then `bin/docs --check` |
+| Plugin problems not yet sent | `"$CLAUDE_PLUGIN_ROOT/bin/doctor" --upstream` prints a draft GitHub issue for `groovycorp/bloop` from each. Show every draft in full and ask about each one. **Post only the ones the user says yes to**, with `gh issue create --repo groovycorp/bloop`, then write the issue URL into that file's `SENT` line |
 
 These you never run. Name who does it:
 
