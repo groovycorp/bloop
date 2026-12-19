@@ -433,7 +433,7 @@ Ask what signals say a deploy went wrong, in the user's own words, and store the
 
 The mode first, then the numbers, asked as few questions as possible.
 
-**How far may bloop go without you?** This is the `mode` key. **No mode answers this menu**: it waits for a person in every mode, because only a person sets `mode`.
+**How far may bloop go without you?** This is the `mode` key. **No mode answers this menu**: it waits for a person in every mode, because only a person sets `mode`. **Skip it when `bin/mode` says `from` is `mode`**: the config already holds one, so show it in one line and keep it.
 
 | # | Option | What it means |
 | --- | --- | --- |
