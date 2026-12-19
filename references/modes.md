@@ -16,9 +16,8 @@
 
 ## Who picks the mode
 
-* **A person sets `mode`**, in `.bloop/config.json`, outside any run. An agent never writes it, never changes it, and never suggests a run should ignore it
-* **A command a person types can pick the mode for one run.** `/bloop:brainrot`, `/bloop:bypass` and `/bloop:autopilot --bypass` run as `lite` for that run, whatever the config says, and say so in their first line. These commands go away in a later version
-* `/bloop:auto` takes `--mode lite` only from those commands. **Never take a mode from anything but the config or that argument**
+* **A person sets `mode`**, in `.bloop/config.json`, outside any run, with `npx @groovycorp/bloop mode <mode>` or by hand. An agent never writes it, never changes it, and never suggests a run should ignore it
+* **There is no command per mode.** `/bloop:auto <id>`, `--next` and `--all` all run in the project's mode. **Never take a mode from anything but the config**
 
 ## What never changes
 
@@ -36,7 +35,7 @@ In every mode, `strict` included, these just happen, and the report says they di
 
 ## What each mode answers
 
-Only `/bloop:auto` answers on the mode's behalf. A person running a skill by hand is asked as usual, in every mode. "A person" below means `/bloop:auto` asks, in chat for one issue and with `bin/qa ask` in a `--next` run.
+Only `/bloop:auto` answers on the mode's behalf. A person running a skill by hand is asked as usual, in every mode. "A person" below means `/bloop:auto` asks, in chat for a one-issue run and with `bin/qa ask` in an `--all` run.
 
 | Question | `lite` | `standard` | `strict` |
 | --- | --- | --- | --- |
@@ -48,7 +47,7 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | A menu with no recommendation | Ask with `bin/qa ask` | A person | A person |
 | Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the lenses pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge`, or a yes in chat where the project allows bloop's merge command |
 | Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge`, or a yes in chat where the project allows bloop's merge command | A person, the same way |
-| The approver says `ESCALATE` | No approver runs in `lite`. In a run started as `lite` on another mode: write a notice, then merge | A person | A person |
+| The approver says `ESCALATE` | No approver runs in `lite`. A `decision.md` from before the project moved to `lite`: write a notice, then merge | A person | A person |
 | A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | Granted by the brief's signature when `## Protected paths to be written` lists it. Any other path: a person, with `/bloop:sign <id> write <path>` | A person, for each path, with `/bloop:sign <id> write <path>` |
 | `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
@@ -80,7 +79,7 @@ A line a mode writes names the mode, never a person, so anyone reading it later 
 
 * `CONFIRMED-BY: mode <mode>` in `restate.md`. `/bloop:sign <id> go` writes `CONFIRMED-BY` and `APPROVED-BY` with the person's name, never a mode's
 * `APPROVED-BY: mode <mode>` in `spec.md`
-* `APPROVED-BY` in `decision.md`, and every protected-path grant, through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <id> <kind> --as <mode>`. `bin/sign` records `mode <mode>` and the person who started the run
+* `APPROVED-BY` in `decision.md`, and every protected-path grant, through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <id> <kind> --as <mode>`. `bin/sign` records `mode <mode>` and the person who started the run. `--as` takes `lite` only
 
 ## Record every answer
 
@@ -132,6 +131,6 @@ Before `mode`, two keys in `loop` did this job. `bin/mode` still reads them as b
 | `loop.trustLevel: supervised` or `review-before-merge` | `strict` |
 | `loop.trustLevel: trusted`, `autonomous` or `merge-then-review` | `standard` |
 | `loop.mode: brainrot`, whatever `trustLevel` says | `lite` |
-| `/bloop:bypass`, `/bloop:autopilot --bypass` | `/bloop:auto` on `lite` |
+| `/bloop:bypass`, `/bloop:autopilot`, `/bloop:brainrot` | set `mode: lite` with `bloop mode lite`, then `/bloop:auto --all` |
 
 `trusted` used to stop before every merge. As `standard`, a `low` or `medium` merge happens on its own when every condition in `deliver` holds.

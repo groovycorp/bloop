@@ -1,6 +1,6 @@
 # bin/trust advises on the mode and is never a gate: it exits 0 whatever the
-# revert rate says. bin/sign signs for a run as mode lite, and the older names
-# brainrot and bypass sign as lite too.
+# revert rate says. bin/sign signs for a run as mode lite, and refuses the
+# older names brainrot and bypass, whose commands are gone.
 . "$(dirname "$0")/lib.sh"
 
 fixture
@@ -41,10 +41,14 @@ printf '%s' "$OUT" | grep -q '"suggest":"strict"' || fail "reverts over the ceil
 # The old --for flag is gone
 if "$BIN/trust" --for autonomous >/dev/null 2>&1; then fail 'bin/trust still takes --for'; fi
 
-# bin/sign --as lite names the mode, and the old names sign as lite
+# bin/sign --as lite names the mode. The old names are refused
 mkdir -p .bloop/issues/2026-01-01-x
 printf 'CONFIRMED: no\n\n# X\n' > .bloop/issues/2026-01-01-x/restate.md
-"$BIN/sign" 2026-01-01-x restate --as bypass >/dev/null || fail "bin/sign --as bypass exited $?"
+for old in bypass brainrot; do
+  if "$BIN/sign" 2026-01-01-x restate --as $old >/dev/null 2>&1; then fail "bin/sign took --as $old"; fi
+done
+lacks .bloop/issues/2026-01-01-x/restate.md 'CONFIRMED-BY'
+"$BIN/sign" 2026-01-01-x restate --as lite >/dev/null || fail "bin/sign --as lite exited $?"
 has .bloop/issues/2026-01-01-x/restate.md 'CONFIRMED-BY: mode lite, run by test'
 has .bloop/issues/2026-01-01-x/signatures.md 'mode lite, run by test'
 if "$BIN/sign" 2026-01-01-x restate --as standard >/dev/null 2>&1; then fail 'bin/sign took --as standard'; fi

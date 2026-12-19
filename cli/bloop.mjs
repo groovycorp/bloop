@@ -47,7 +47,9 @@ Commands
                    recommended mode, standard, or keeps the one already set
   mode [lite|standard|strict]
                    print the mode, or set it and print what changes. Typed in
-                   your own terminal, it is your choice, so no /bloop:sign is needed
+                   your own terminal, it is your choice, so no /bloop:sign is needed.
+                   Every /bloop:auto run follows it. There is no command per mode:
+                   to build without approvals, set lite, then /bloop:auto --all
   doctor           check this project's setup without the network. Runs the
                    installed plugin's bin/doctor --offline when there is one
   remove [--purge] [--yes]
@@ -430,6 +432,7 @@ async function mode(args) {
     '',
     'What stays in every mode: every check in checks.sh and every review finding must pass, and deploys,',
     'rollbacks, credentials, permissions and the mode itself wait for a person.',
+    `Every /bloop:auto run follows the mode. /bloop:auto --all works the whole board in ${to}.`,
   );
   if (older) {
     lines.push(`${current.from} "${current.was}" is still in ${CONFIG} and is ignored now. bin/doctor --fix takes it out.`);

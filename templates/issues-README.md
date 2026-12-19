@@ -50,7 +50,7 @@ Run the plugin's `bin/job` to read this table for you instead of walking the fol
 Two more files can sit in an issue folder:
 
 * `issue.md` carries `KIND: bug` or `KIND: request` on its second line. A `bug` with no finished `debug.md` goes to `/bloop:debug` before `restate`
-* `auto.md` is written by `/bloop:auto`. Its first line, `WAITING:`, holds a question a run left for a person. While it is not `none`, the issue sits in `0-waiting` on the board and `--next` skips it
+* `auto.md` is written by `/bloop:auto`. Its first line, `WAITING:`, holds a question a run left for a person. While it is not `none`, the issue sits in `0-waiting` on the board and `bin/job --next` skips it
 
 ## Where issue files live
 

@@ -5,9 +5,8 @@
 # reaches the files and the hooks that wait for it. /bloop:sign runs this, and
 # so does the issue page of /bloop:serve when a person presses its button. Only
 # a person starts either. An agent never runs it on its own, except with
-# --as lite inside a lite run: a project whose mode a person set to lite, or a
-# run a person started with /bloop:brainrot, /bloop:bypass or
-# /bloop:autopilot --bypass. references/modes.md says when.
+# --as lite inside a /bloop:auto run on a project whose mode a person set to
+# lite. references/modes.md says when.
 #
 #   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
 #   bin/sign <issue-id> plan                 APPROVED: yes in spec.md
@@ -58,10 +57,8 @@ while [ "$n" -gt 0 ]; do
     *) set -- "$@" "$a" ;;
   esac
 done
-# brainrot and bypass were the names of what is now lite. A signature names lite
 case "$AS" in
   ''|lite) ;;
-  brainrot|bypass) AS=lite ;;
   *) printf 'bloop: --as takes lite, the only mode that signs for a person\n' >&2; exit 64 ;;
 esac
 

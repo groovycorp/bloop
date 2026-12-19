@@ -196,7 +196,7 @@ Then ask a fourth: **when may it run without being asked?** Each trigger is its 
 | On | Trigger | What it costs |
 | --- | --- | --- |
 | ✓ | `afterMerge: ["high"]` after a high-risk merge | One run per risky merge, aimed at what it touched. The cheapest useful default |
-| ✗ | `afterAutoNext` at the end of `/bloop:auto --next` | One run per backlog run. Fits a project that clears its backlog with `--next` |
+| ✗ | `afterAutoNext` at the end of `/bloop:auto --all` | One run per board run. Fits a project that clears its backlog with `--all` |
 | ✗ | `everyMerges: <n>` after n merges | Runs grow with the team's pace, not the calendar |
 | ✗ | `schedule: "<cron>"` | A fixed cost every week, whether or not anything merged. A run with nothing new stops at once |
 
@@ -277,7 +277,7 @@ In every mode, pushing the issue's branch, opening the draft PR, marking it read
 
 `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists exactly which questions each mode answers, which none ever does, and how each answer is recorded.
 
-Ask it as the menu in `references/menus.md`, with `standard ← recommended`. **No mode answers that menu, and only a person sets `mode`.** An agent never writes a looser value than the person picked, and never changes it later. `/bloop:brainrot`, `/bloop:bypass` and `/bloop:autopilot --bypass` run one run as `lite` without touching the config.
+Ask it as the menu in `references/menus.md`, with `standard ← recommended`. **No mode answers that menu, and only a person sets `mode`.** An agent never writes a looser value than the person picked, and never changes it later. No command runs as another mode for one run: `/bloop:auto` always runs in the mode the config holds.
 
 An older config sets the mode with `loop.trustLevel` or `loop.mode`. When this section is rewritten, write the top-level `mode` the person picks and leave both old keys out. `bin/doctor --dry-run` shows how an older config reads.
 

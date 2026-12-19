@@ -44,7 +44,7 @@ This table is what keeps six skills from overwriting each other. If one of them 
 | `state` is `awaiting-go` | The brief waits for a person. Say to type `/bloop:sign <issue-id> go`, then stop |
 | `spec.md` already exists | Enter edit mode. Read what is there, then ask which part to change |
 
-The mode is `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`, or the one `/bloop:auto` passes you for this run. In `standard` the restate is signed with the plan, on `brief.md`, so an unconfirmed `restate.md` is where this box starts.
+The mode is `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`. In `standard` the restate is signed with the plan, on `brief.md`, so an unconfirmed `restate.md` is where this box starts.
 
 With no `spec.md`, copy `templates/spec.md` as a starting point.
 

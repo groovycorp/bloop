@@ -1,6 +1,6 @@
-# autopilot
+# auto --all
 
-One row per pass of `/bloop:autopilot`, oldest first. The FR counts come from `bin/status`, never from what a skill reported.
+One row per pass of `/bloop:auto --all`, oldest first. The FR counts come from `bin/status`, never from what a skill reported.
 
 | # | when | mode | FRs done before | FRs done after | opened | moved | waiting | stopped |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -142,7 +142,7 @@ If none of that holds, delete the heading from the template rather than leaving 
 
 ## Step 5 · Have a human confirm
 
-**In mode `standard`, skip this step.** `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name` says the mode, or `/bloop:auto` passes it for this run. `CONFIRMED` stays `no`, box 3 Planning runs straight after, and the person signs the restate and the plan together on `brief.md` with `/bloop:sign <issue-id> go`. Say so in one line and go to step 6.
+**In mode `standard`, skip this step.** `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name` says the mode. `CONFIRMED` stays `no`, box 3 Planning runs straight after, and the person signs the restate and the plan together on `brief.md` with `/bloop:sign <issue-id> go`. Say so in one line and go to step 6.
 
 In `lite` and `strict`, show the user `## What we will do` and `## What we will not do`, and ask one question: is this right?
 

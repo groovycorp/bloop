@@ -62,7 +62,7 @@ An empty rollback section means nobody knows how to undo this. Say that to the u
 
 ## Step 2 · May this merge without asking?
 
-The project's mode decides, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`, or the `mode` `/bloop:auto` passes you for this run. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the table.
+The project's mode decides, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the table.
 
 | Mode | Merges without asking when |
 | --- | --- |
@@ -81,7 +81,7 @@ The four conditions of `standard`:
 
 **In `standard` and `strict`, `RISK: high` is refused whatever the config says.** It is a floor, not a setting. Only `lite` merges it, with a notice.
 
-**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from a run started as `lite` on a project of another mode: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
+**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from before the project moved to `lite`: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
 
 `"$CLAUDE_PLUGIN_ROOT/bin/trust"` is advice about the mode, never a condition here.
 
@@ -113,7 +113,7 @@ Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
 | --- | --- |
 | The rule is there, `decision.md` says `APPROVE`, and a person is in this session | Ask them whether to merge. On a yes in this session, run the command above, and write their words and their name in the merge row of `## The run`. On a no, stop |
 | `decision.md` says `ESCALATE` | Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. `bin/ship` refuses an unsigned escalation, chat yes or not. Stop there |
-| No rule, or nobody to ask, as in a `/bloop:auto --next` run | Do not ask for a yes in chat: without the rule the session's permission check can refuse `--merge` after one. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge with their permission. Stop there |
+| No rule, or nobody to ask, as in a `/bloop:auto --all` run | Do not ask for a yes in chat: without the rule the session's permission check can refuse `--merge` after one. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge with their permission. Stop there |
 
 When `signatures.md` already has a `merged` line from `/bloop:sign`, the merge happened. Do not run `--merge` again. Read the merge commit from the base branch, set the three lines below, and go on to step 4.
 

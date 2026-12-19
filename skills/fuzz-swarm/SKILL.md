@@ -58,7 +58,7 @@ Without a `fuzz` section, say so and ask before running with defaults. **A run n
 | key | Starts a run | Off |
 | --- | --- | --- |
 | `afterMerge` | after `deliver` merges an issue whose `RISK` is in the list, aimed at what that issue touched | `[]` |
-| `afterAutoNext` | at the end of a `/bloop:auto --next` run, aimed at what that run merged | `false` |
+| `afterAutoNext` | at the end of a `/bloop:auto --all` run, aimed at what that run merged. The key keeps its older name | `false` |
 | `everyMerges` | once this many issues have merged since the last run, aimed at all of them | `0` |
 | `schedule` | on a cron, such as `0 22 * * 5` for Friday nights, aimed at what merged since the last run | `null` |
 

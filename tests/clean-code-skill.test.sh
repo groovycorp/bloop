@@ -9,9 +9,10 @@
 R="$CLAUDE_PLUGIN_ROOT"
 K="$R/skills/clean-code/SKILL.md"
 
-# 32 is the count before phase 4. A merged skill, not an added one
+# 32 was the count before phase 4, and clean-code kept it: a merged skill, not
+# an added one. Phase 7 folded autopilot, bypass and brainrot into auto, so 29
 N=$(ls "$R"/skills/*/SKILL.md | wc -l | tr -d ' ')
-[ "$N" = 32 ] || fail "skills/*/SKILL.md counts $N, not the 32 there were before clean-code"
+[ "$N" = 29 ] || fail "skills/*/SKILL.md counts $N, not 29"
 [ -e "$R/skills/clean-comment" ] && fail "skills/clean-comment is still there"
 [ -f "$K" ] || fail "skills/clean-code/SKILL.md is missing"
 

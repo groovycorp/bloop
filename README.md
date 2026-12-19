@@ -108,15 +108,13 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 /bloop:retro         turn what went wrong into a guardrail, then close the issue
 /bloop:fuzz-swarm    throw generated input at merged code and open issues for what breaks
 /bloop:board         rebuild the issue board by hand, and see what waits on you
-/bloop:auto <id>     run one issue through every box, asking you only where a person must decide
-/bloop:auto --next   work through the board issue by issue, leaving every question for you at the end
+/bloop:auto <id>     run one issue through every box, asking you only where the mode leaves a decision to you
+/bloop:auto --next   the same, on the next runnable issue on the board
+/bloop:auto --all    work the board until nothing runnable is left, opening issues for unpicked requirements, leaving every question for you at the end
 /bloop:serve         a local site: the product docs, a kanban whose cards open an issue to read and approve, and a Q&A page to answer what agents are waiting on
 /bloop:report        how the work is going, with numbers. --proposal adds the decisions to make
 /bloop:doctor        what this project and machine need for the installed bloop: updates, tools, renamed config, missing sections
 /bloop:rule          add a rule like "never call the db from a handler", enforced by the strongest tool that can, and proven to bite
-/bloop:bypass        one issue, end to end, in mode lite for that run. Stops for production, credentials, permissions and real questions
-/bloop:brainrot      say what you want: bloop clarifies once, then builds and merges in mode lite for that run. Every check still has to pass
-/bloop:autopilot     run the loop until every requirement is merged, in the project's mode. --bypass runs it as lite
 /bloop:sign          you sign: confirm a restate, approve a plan, approve and run a merge, or let the agent write a protected path. Only a person can start it
 ```
 
@@ -129,6 +127,8 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 | `lite` | Nothing per issue. bloop builds, reviews, merges and tells you |
 | `standard` | The restate and the plan of each issue, and any `RISK: high` merge |
 | `strict` | Every question, the merge included. The default when `mode` is missing |
+
+There is no command per mode: `/bloop:auto` always runs in the project's mode. To build without approvals, run `npx @groovycorp/bloop mode lite`, then `/bloop:auto --all`.
 
 Production, deploys, rollbacks, credentials and permissions wait for you in every mode. `references/modes.md` has the full table. An older config with `loop.trustLevel` or `loop.mode` still works: `bin/doctor --dry-run` shows the rewrite and `bin/doctor --fix` applies it.
 
@@ -210,9 +210,8 @@ skills/watch                     box 6 Deliver: is production behaving, against 
 skills/retro                     box 6 Deliver: lessons into guardrails, then close it
 skills/fuzz-swarm                outside the boxes: fuzz merged code, open an issue per finding
 skills/board                     outside the boxes: rebuild the board, report what waits on a person
-skills/auto                      outside the boxes: run the skill bin/job names, state by state, stop where a person decides
+skills/auto                      outside the boxes: run the skill bin/job names, state by state, for one issue or the whole board, stop where a person decides
 skills/serve                     outside the boxes: product docs, the kanban and the Q&A page, on 127.0.0.1
-skills/bypass, brainrot, autopilot  outside the boxes: run the loop as lite for one run, see references/modes.md
 skills/report                    outside the boxes: a status report or a proposal, every number from a script
 skills/doctor                    outside the boxes: run bin/doctor, report each finding with its fix, apply the safe ones on a yes
 skills/rule                      outside the boxes: a rule in words becomes a lint, boundary or structural rule, proven bad fails and good passes
