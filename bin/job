@@ -189,6 +189,9 @@ classify() {
     if grep -qx 'VERDICT: CHANGES' "$d"/review/round-"$ROUND"/review-*.md 2>/dev/null; then
       BOX=5; STATE=changes-requested
       NEXT="round $ROUND asked for changes, run /bloop:build then /bloop:review again"
+    elif [ "$MODE" = lite ] && lite_lenses_passed "$d/review/round-$ROUND"; then
+      # lite has no approver: the lenses it needs passing is the decision
+      box6 "$d"
     else
       BOX=5; STATE=reviewing; NEXT="round $ROUND under review"
     fi
@@ -207,6 +210,17 @@ classify() {
       fi ;;
     *) BOX=5; STATE=bad-decision; NEXT='decision.md does not start with APPROVE or ESCALATE' ;;
   esac
+}
+
+# lite's review: reviewer-code always, reviewer-security when SURFACES names
+# security, which restate sets for auth, permissions, secrets and payments.
+# Called once every verdict in the round is PASS
+lite_lenses_passed() {
+  [ -f "$1/review-code.md" ] || return 1
+  case "$SURFACES" in
+    *security*) [ -f "$1/review-security.md" ] || return 1 ;;
+  esac
+  return 0
 }
 
 # Box 6 Deliver. deliver.md carries the run, retro.md closes the issue.

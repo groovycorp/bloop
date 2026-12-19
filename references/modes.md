@@ -46,9 +46,9 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | `NEEDS-INFO`, or any question asking for information | Ask with `bin/qa ask`, written as `references/questions.md` says | A person | A person |
 | A menu with `← recommended` | The recommended option | The recommended option | A person |
 | A menu with no recommendation | Ask with `bin/qa ask` | A person | A person |
-| Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the approver pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge` |
+| Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the lenses pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge` |
 | Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge` | A person, with `/bloop:sign <id> merge` |
-| The approver says `ESCALATE` | Write a notice, then merge | A person | A person |
+| The approver says `ESCALATE` | No approver runs in `lite`. In a run started as `lite` on another mode: write a notice, then merge | A person | A person |
 | A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | Granted by the brief's signature when `## Protected paths to be written` lists it. Any other path: a person, with `/bloop:sign <id> write <path>` | A person, for each path, with `/bloop:sign <id> write <path>` |
 | `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
@@ -57,6 +57,10 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 ## The brief, in `standard`
 
 `standard` stops once per issue, before anything is built. `restate` writes `restate.md` and does not ask. `plan` runs straight after, writes `spec.md`, then assembles `brief.md` from `templates/brief.md`: what we will do and not do, the slices, the `RISK`, the decisions left to a person, and the protected paths the plan will write. `bin/job` holds the issue at `awaiting-go` and names the command. A person reads that one page and signs it with `/bloop:sign <id> go`, or signs every brief that waits with `/bloop:sign --all go`. The signature writes `CONFIRMED: yes` and `CONFIRMED-BY` into `restate.md`, `APPROVED: yes` and `APPROVED-BY` into `spec.md`, and grants exactly the paths the brief lists, so box 4 Build does not stop for them.
+
+## Review in `lite`
+
+`lite` reviews with `reviewer-code` every time, and adds `reviewer-security` when `SURFACES` in `intake.md` includes `security`, which `restate` sets for auth, permissions, secrets and money. No `reviewer-ux`, no `reviewer-ui`, and no approver. When every lens of the last round passes, `bin/job` moves the issue to `approved` with no `decision.md`, and `deliver` merges it once the gate passes after the sync. The gate itself never shrinks: `checks.sh`, the duplicate and unused-code steps and the clean code rules still run on every slice.
 
 ## Loop numbers
 

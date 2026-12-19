@@ -7,7 +7,7 @@ description: Opens box 5 Review of bloop. Runs the reviewer lenses in parallel a
 
 Box 5 Review. You are the driver. **You do not review anything yourself.** You open the lenses, collect what they found, hold the rounds, and let the approver decide.
 
-**Output** `.bloop/issues/<id>/review/round-N/review-*.md` · `decision.md` at `APPROVE` · a PR that is no longer a draft
+**Output** `.bloop/issues/<id>/review/round-N/review-*.md` · `decision.md` at `APPROVE`, except in mode `lite`, which has no approver · a PR that is no longer a draft
 
 ## Standing rules
 
@@ -58,6 +58,8 @@ The gate has to be green on the PR before any lens starts.
 
 `reviewer-code` runs every time.
 
+**In mode `lite`**, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`, that is nearly all: add `reviewer-security` when `SURFACES` includes `security`, which `restate` sets for auth, permissions, secrets and money, and nothing else. No `reviewer-ux`, no `reviewer-ui`, and no approver in step 6. The table below is for `standard` and `strict`.
+
 The rest follow `SURFACES` in `intake.md`.
 
 | `SURFACES` | Also run |
@@ -103,6 +105,8 @@ Tell `build` that every `[must]` needs a line in `## Why the gate missed this`. 
 **All PASS** goes to step 6.
 
 ## Step 6 · The approver
+
+**In mode `lite` there is no approver.** Every lens in step 2 passing is the decision: `bin/job` reads the round and moves the issue to `approved` with no `decision.md`. Take the PR out of draft, and go to step 8. `deliver` merges it once the gate passes after the sync.
 
 Spawn `approver`. It reads every report and the diff, and **verifies at least one acceptance criterion itself** before deciding.
 

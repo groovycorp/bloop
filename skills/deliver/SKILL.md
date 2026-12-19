@@ -36,6 +36,7 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 | What you find | What to do |
 | --- | --- |
 | `state` is not `approved` | Box 5 Review is unfinished. Say what is missing, then stop |
+| `approved` with no `decision.md` | Mode `lite`, where the lenses passing is the decision and no approver runs. Carry on |
 | `state` is `escalated` | A human has to sign `decision.md`. Say so, then stop. **Never sign it**. The one exception is mode `lite`, when `/bloop:auto` passes `mode lite answers: merge`: go on, and step 2 says how |
 | `deliver.md` already exists | Continue from its `STATUS`. Do not start the run over |
 
@@ -55,7 +56,7 @@ This is local only. It first records the issue folder onto the branch with `bin/
 
 Copy `templates/deliver.md`, set `STATUS: GATED`, and fill the first two rows of `## The run` with what actually ran.
 
-**Before going further, copy `## Watch after deploy` out of `decision.md`** and write `## What a rollback would take`. Both belong here while there is still time to think. After a bad deploy nobody writes a careful list.
+**Before going further, copy `## Watch after deploy` out of `decision.md`** and write `## What a rollback would take`. In `lite` there is no `decision.md`: write `## Watch after deploy` yourself from `spec.md`'s `## Acceptance criteria` and what the lenses named. Both belong here while there is still time to think. After a bad deploy nobody writes a careful list.
 
 An empty rollback section means nobody knows how to undo this. Say that to the user in one sentence rather than leaving the heading blank.
 
@@ -67,7 +68,7 @@ The project's mode decides, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`, o
 | --- | --- |
 | `strict` | Never. Every merge waits for a person |
 | `standard` | All four conditions below hold |
-| `lite` | The gate passed after the sync, and box 5 Review decided. Nothing else |
+| `lite` | The gate passed after the sync, and box 5 Review's lenses passed: `reviewer-code`, and `reviewer-security` when `SURFACES` names security. No approver. Nothing else |
 
 The four conditions of `standard`:
 
@@ -80,7 +81,7 @@ The four conditions of `standard`:
 
 **In `standard` and `strict`, `RISK: high` is refused whatever the config says.** It is a floor, not a setting. Only `lite` merges it, with a notice.
 
-**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite` when `/bloop:auto` passes `mode lite answers: merge`. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
+**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from a run started as `lite` on a project of another mode: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
 
 `"$CLAUDE_PLUGIN_ROOT/bin/trust"` is advice about the mode, never a condition here.
 

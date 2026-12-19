@@ -165,7 +165,8 @@ BEGIN { now = tod(today); cut = now - days; cut2 = cut - days }
 
   total++
   if (decision ~ /^ESCALATE/) esc++
-  if (decision == "none") open++
+  # lite has no approver, so a merge with no decision.md was still decided
+  if (decision == "none" && tod(merged) < 0) open++
 
   intake = $11; auto = $12; runs = $13 + 0; waits = $14 + 0; stalls = $15 + 0; broken = $16 + 0
 

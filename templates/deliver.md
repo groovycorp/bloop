@@ -28,11 +28,11 @@ Only when it did. Name the mode, then each condition that made it allowed, or th
 - the approver decided `APPROVE`
 - nothing in `## Context` touches a protected path
 
-In `standard`, anything less than all four conditions means a person merges it. In `lite`, the gate after the sync and box 5 Review's decision are the conditions, and the line says `merged in mode lite`. In `strict`, a person always merges.
+In `standard`, anything less than all four conditions means a person merges it. In `lite`, the gate after the sync and box 5 Review's lenses passing are the conditions, and the line says `merged in mode lite`. In `strict`, a person always merges.
 
 ## Watch after deploy
 
-Copied from `decision.md`, which wrote these before the merge. `watch` reads this list and nothing else, so a signal that is not here is a signal nobody looks at.
+Copied from `decision.md`, which wrote these before the merge. In `lite`, which has no `decision.md`, written from the acceptance criteria and what the lenses named. `watch` reads this list and nothing else, so a signal that is not here is a signal nobody looks at.
 
 - `<signal, and where to see it>`
 

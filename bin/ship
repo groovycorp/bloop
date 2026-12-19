@@ -66,7 +66,17 @@ case "$FIRST" in
       printf 'a person signs it with /bloop:sign %s merge. This script never does\n' "$ISSUE" >&2
       exit 1
     } ;;
-  *) printf 'bloop: %s/decision.md does not approve this yet\n' "$DIR" >&2; exit 1 ;;
+  *)
+    # lite has no approver, so no decision.md. bin/job says whether the lenses
+    # lite needs passed, the one reader of that rule
+    if [ ! -f "$DIR/decision.md" ] && [ "$("$HERE/mode" --name)" = lite ]; then
+      case "$("$HERE/job" "$ISSUE" | sed -n 's/^      "state": "\([^"]*\)",$/\1/p')" in
+        approved|delivering) ;;
+        *) printf 'bloop: in lite, box 5 Review has not passed %s yet\n' "$ISSUE" >&2; exit 1 ;;
+      esac
+    else
+      printf 'bloop: %s/decision.md does not approve this yet\n' "$DIR" >&2; exit 1
+    fi ;;
 esac
 
 TYPE=$(header "$DIR/intake.md" TYPE)
