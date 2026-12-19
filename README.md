@@ -136,6 +136,7 @@ references/questions.md          how an agent writes a question a person with li
 references/code-rules.md         how to write code: the smallest change that is still complete
 references/upstream.md           how retro, debug and watch tell a plugin problem from a project one, and where each goes
 references/comment-rules.md      which comments live and which die
+references/clean-code.md         types, errors, I/O, logs, resources: what the gate catches and what a reviewer reads
 references/ux-review.md          the experience lens, with a 0 to 4 severity scale
 references/ui-review.md          the on-screen lens, including accessibility
 templates/adr.md                 one architectural decision, append-only
@@ -164,7 +165,7 @@ skills/slice-plan                box 3 Planning: cut the work until every piece 
 skills/build                     box 4 Build: the driver, looping over slices
 skills/write-check               box 4 Build: write the failing check before the code
 skills/evidence-pack             box 4 Build: capture proof that it really passed
-skills/clean-comment             box 4 Build: hunt comments before committing
+skills/clean-code                box 4 Build: check a diff for noise comments and the clean-code rules before committing
 skills/review                    box 5 Review: run the lenses, hold the rounds, let the approver decide
 skills/deliver                   box 6 Deliver: sync, re-gate, decide the merge, hand off the deploy
 skills/watch                     box 6 Deliver: is production behaving, against the signals named earlier

@@ -70,7 +70,7 @@ Repeat until every row in `## Slices` in `spec.md` is done.
    "$CLAUDE_PLUGIN_ROOT/bin/gate" --evidence "$ISSUE_DIR/evidence/slice-N.md"
    ```
 5. **It fails**: fix what the error says and go back to 3. **No more than `maxRounds` rounds**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`
-6. **It passes**: call `clean-comment` first, then commit, then call `evidence-pack` to record it
+6. **It passes**: call `clean-code` first, then commit, then call `evidence-pack` to record it
 
 ### The correction ladder
 

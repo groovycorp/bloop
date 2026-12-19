@@ -1,6 +1,6 @@
 # Which comments live and which die
 
-Used by `clean-comment` and by the agent `comment-cleanser`. Both read this file so both judge by the same standard.
+Used by `clean-code` and by the agent `comment-cleanser`. Both read this file so both judge by the same standard.
 
 **Source** pstack `no-comments` and `comment-sicko`, MIT <https://github.com/michael-denyer/pstack-claude>, rewritten in our own words.
 
@@ -50,13 +50,13 @@ Ask the user to approve. On approval, encode it first, then delete the comment. 
 
 ## Separation of powers
 
-**`comment-cleanser` may only touch comments. It never writes application code.** It reports and flags. `clean-comment` decides and acts.
+**`comment-cleanser` may only touch comments. It never writes application code.** It reports and flags. `clean-code` decides and acts.
 
 The report from `comment-cleanser` must carry: files touched · how many deleted · `MUST KILL` flags with one line of reasoning each · what it skipped and why.
 
 ### When the report is not good enough
 
-`clean-comment` may reject it **once**, rerun it, and say plainly what it got wrong. On a second rejection, report the work as open and treat the step as failed. Do not argue with the agent in a loop.
+`clean-code` may reject it **once**, rerun it, and say plainly what it got wrong. On a second rejection, report the work as open and treat the step as failed. Do not argue with the agent in a loop.
 
 ## Flags you cannot clear in time
 
