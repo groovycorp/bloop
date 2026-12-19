@@ -342,7 +342,7 @@ Anything unfinished on main sits behind a feature flag. Every flag in `flags.jso
 
 ### req 12 · Claude hooks
 
-This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks. `${CLAUDE_PLUGIN_ROOT}/templates/claude-settings.json` shows the whole file. Its `permissions` block goes in only after a yes to the merge question below. Merge into a file that already exists, keeping every key it has.
+This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks. `${CLAUDE_PLUGIN_ROOT}/templates/claude-settings.json` shows the whole file without the merge rule. The rule below goes in only after a yes to the merge question. Merge into a file that already exists, keeping every key it has.
 
 * `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`. Copy `${CLAUDE_PLUGIN_ROOT}/templates/hooks/protect-paths.sh` to `.claude/hooks/protect-paths.sh` and set the protected paths in its `bloop:managed protect-paths` block. It passes a write a person granted with `/bloop:sign <issue-id> write <path>`, and never passes a write to `.bloop/grants.tsv` or a `signatures.md`. Add `.bloop/grants.tsv` to `.gitignore`: a grant is short-lived and belongs to one machine
 * `PostToolUse` regenerates types when `openapi.yaml` changes, on by default. Formatting the file just edited is off by default, because formatting every time can overwrite what the agent did
