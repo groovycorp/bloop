@@ -63,6 +63,7 @@ Copy `templates/auto.md` into the issue folder the first time you touch an issue
 | `waiting` is set | One-issue mode: ask the person that question first, answer it with `bin/qa answer` in their words, then go to step 2. `--next` never picks these |
 | `skill` is set | Step 2 |
 | `state` is `done`, `rejected`, or `rolled-back` with no `skill` | Archive it, step 4 |
+| `state` is `awaiting-go` | The brief of a `standard` issue waits for a person. Stop with `waiting` and quote the `next` line, which names `/bloop:sign <issue-id> go`. The person types it, so ask nothing in chat and write no `qa/` question: the board already shows it waiting |
 | Anything else: `blocked`, `escalated`, `bad-decision`, `bad-deliver` | A person has to look. Stop with `waiting`, or `broken` for a `bad-*` state, and quote the `next` line |
 
 ## Step 2 · Run the skill
@@ -157,5 +158,5 @@ The issues it opens are new work. In `standard` and `lite`, `fuzz-swarm` hands t
 ## Done when
 
 * Every issue touched has an `auto.md` whose last `## Runs` row matches what `bin/job` says now
-* Every stop has a reason, and every `waiting` stop has an open question in `qa/`
+* Every stop has a reason, and every `waiting` stop has an open question in `qa/`, or a state `bin/job` already puts on `0-waiting`, such as `awaiting-go`
 * No line reserved for a person was written without that person's yes in this session

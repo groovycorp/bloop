@@ -142,16 +142,18 @@ If none of that holds, delete the heading from the template rather than leaving 
 
 ## Step 5 · Have a human confirm
 
-Show the user `## What we will do` and `## What we will not do`, and ask one question: is this right?
+**In mode `standard`, skip this step.** `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name` says the mode, or `/bloop:auto` passes it for this run. `CONFIRMED` stays `no`, box 3 Planning runs straight after, and the person signs the restate and the plan together on `brief.md` with `/bloop:sign <issue-id> go`. Say so in one line and go to step 6.
+
+In `lite` and `strict`, show the user `## What we will do` and `## What we will not do`, and ask one question: is this right?
 
 * Right → change the first line of `restate.md` to `CONFIRMED: yes` and the box is done
 * Not right → ask why, then rewrite `restate.md`. `CONFIRMED` stays `no`
 
-**Never set `CONFIRMED: yes` yourself**, however sure you are. That line is a human signature. The person can also sign it at any time by typing `/bloop:sign <issue-id> restate`. The one exception: when `/bloop:auto` passes you `mode lite answers: yes`, write `CONFIRMED: yes` with `CONFIRMED-BY: mode lite` on the line under it. Only `lite` answers this. In `standard` and `strict` a person signs, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says.
+**Never set `CONFIRMED: yes` yourself**, however sure you are. That line is a human signature. The person can also sign it at any time by typing `/bloop:sign <issue-id> restate`. The one exception: when `/bloop:auto` passes you `mode lite answers: yes`, write `CONFIRMED: yes` with `CONFIRMED-BY: mode lite` on the line under it. Only `lite` answers this. In `standard` a person signs it with the brief, and in `strict` on its own, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says.
 
 ## Step 6 · Leaving the box
 
-Run `bin/job <issue-id>` again. If `box` is not yet `3`, say plainly what is holding it. Never call it done.
+Run `bin/job <issue-id>` again. If `box` is not yet `3`, say plainly what is holding it. Never call it done. In `standard`, `awaiting-plan` is where this box leaves the issue.
 
 Close with the shape in `${CLAUDE_PLUGIN_ROOT}/references/report-style.md`, under reporting at the end of a box.
 
@@ -160,7 +162,7 @@ Close with the shape in `${CLAUDE_PLUGIN_ROOT}/references/report-style.md`, unde
 | Group | What you got |
 | --- | --- |
 | Decision | `intake.md` with the reasoning |
-| Scope | `restate.md`, confirmed by a human |
+| Scope | `restate.md`, confirmed by a human, or in `standard` waiting for the brief |
 
 **Not doing** what was cut, and why
 **Next** box 3 Planning, with `/bloop:plan`

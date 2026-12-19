@@ -14,12 +14,15 @@ flowchart TD
   G -- "ACCEPT" --> H{"restate.md?"}
   H -- "no" --> S3["box 2 · awaiting-restate"]
   H -- "yes" --> I{"CONFIRMED: yes?"}
-  I -- "no" --> S4["box 2 · awaiting-human"]
-  I -- "yes" --> J{"spec.md?"}
+  I -- "no, lite or strict" --> S4["box 2 · awaiting-human"]
+  I -- "yes, or mode standard" --> J{"spec.md?"}
   J -- "no" --> S5["box 3 · awaiting-plan"]
   J -- "yes" --> K{"Context paths real?"}
   K -- "no" --> S6["box 3 · bad-context"]
-  K -- "yes" --> L{"APPROVED: yes?"}
+  K -- "yes" --> Q{"standard, and CONFIRMED or APPROVED not yes?"}
+  Q -- "yes, no brief.md" --> S5b["box 3 · awaiting-brief"]
+  Q -- "yes, brief.md" --> S5c["box 3 · awaiting-go"]
+  Q -- "no" --> L{"APPROVED: yes?"}
   L -- "no" --> S7["box 3 · awaiting-approval"]
   L -- "yes" --> M{"build.md STATUS?"}
   M -- "none" --> S8["box 4 · planned"]

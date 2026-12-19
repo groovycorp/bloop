@@ -21,6 +21,7 @@ export interface Issue {
   answered: number;
   slices: { total: number; done: number };
   next: string | null;
+  column: string | null;
 }
 
 export type QuestionStatus = 'open' | 'answered' | 'closed';

@@ -9,8 +9,8 @@
 | Mode | For | A person signs |
 | --- | --- | --- |
 | `lite` | A small project, a prototype, work for one person | Nothing per issue. bloop builds, reviews, merges and tells |
-| `standard` | Ordinary team work | The restate and the plan of each issue, a protected path, and a merge that is `RISK: high`, escalated, or touches a protected path |
-| `strict` | Money, auth, anything expensive to break | Every question, the merge included |
+| `standard` | Ordinary team work | One brief per issue: the restate, the plan and the protected paths the plan writes, signed once with `/bloop:sign <id> go`. Then only a merge that is `RISK: high` or escalated |
+| `strict` | Money, auth, anything expensive to break | The restate, every plan, each protected path, and every merge |
 
 `bin/mode` reads it, and `bin/job` carries it in its JSON and its `--brief` line. With no `mode` key, the mode is `strict`. A value that is not one of the three reads as `strict` too, so a typo never loosens anything.
 
@@ -36,9 +36,9 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 
 | Question | `lite` | `standard` | `strict` |
 | --- | --- | --- | --- |
-| Is this restate right? | yes | A person | A person |
-| Approve this plan? | yes | A person | A person |
-| A starred product decision in `## Assumptions` | Asked before the work starts. Mid-run, ask with `bin/qa ask` | A person | A person |
+| Is this restate right? | yes | Not asked. `plan` runs straight after, and the brief carries it | A person |
+| Approve this plan? | yes | A person, once, on `brief.md`, with `/bloop:sign <id> go` | A person, for every plan whatever its `RISK` |
+| A starred product decision in `## Assumptions` | Asked before the work starts. Mid-run, ask with `bin/qa ask` | A person, under `## Decisions for you` in the brief | A person |
 | `NEEDS-INFO`, or any question asking for information | Ask with `bin/qa ask`, written as `references/questions.md` says | A person | A person |
 | Push the branch and open the draft PR | yes | yes | A person |
 | Mark the PR ready | yes | yes | A person |
@@ -52,6 +52,10 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
 | Change `mode` | A person | A person | A person |
+
+## The brief, in `standard`
+
+`standard` stops once per issue, before anything is built. `restate` writes `restate.md` and does not ask. `plan` runs straight after, writes `spec.md`, then assembles `brief.md` from `templates/brief.md`: what we will do and not do, the slices, the `RISK`, the decisions left to a person, and the protected paths the plan will write. `bin/job` holds the issue at `awaiting-go` and names the command. A person reads that one page and signs it.
 
 ## Loop numbers
 
