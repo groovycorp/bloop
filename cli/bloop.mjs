@@ -7,13 +7,13 @@
 //
 // Node built-ins only, so npx has nothing to install.
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { emitKeypressEvents } from 'node:readline';
 import { isDeepStrictEqual } from 'node:util';
-import { parse, setMember } from './json-edit.mjs';
+import { deleteMember, parse, setMember } from './json-edit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -45,11 +45,23 @@ Commands
                    the mode to .bloop/config.json and add bloop's .gitignore lines.
                    Asks for the mode unless --mode names it. --yes takes the
                    recommended mode, standard, or keeps the one already set
+  mode [lite|standard|strict]
+                   print the mode, or set it and print what changes. Typed in
+                   your own terminal, it is your choice, so no /bloop:sign is needed
+  doctor           check this project's setup without the network. Runs the
+                   installed plugin's bin/doctor --offline when there is one
+  remove [--purge] [--yes]
+                   take bloop's keys out of .claude/settings.json. .bloop/ stays
+                   unless --purge, which asks first unless --yes
   help             this text
 
 Options
   -h, --help       this text
   -v, --version    the version
+
+Environment
+  BLOOP_PLUGIN_ROOT   a bloop checkout for doctor to run, instead of the installed one
+  BLOOP_CLAUDE        the claude command to ask for installs. Default: claude
 
 Only this folder is written. ~/.claude is never touched.
 `;
@@ -155,6 +167,21 @@ function select(question, options, start) {
     process.stdin.on('keypress', onKey);
     process.stdin.once('end', onEnd);
     draw();
+  });
+}
+
+function confirm(question) {
+  return new Promise((resolve) => {
+    process.stdout.write(`? ${question} [y/N] `);
+    process.stdin.setEncoding('utf8');
+    process.stdin.resume();
+    const answer = (d) => {
+      process.stdin.off('end', answer);
+      process.stdin.pause();
+      resolve(/^y(es)?$/i.test(String(d ?? '').trim()));
+    };
+    process.stdin.once('data', answer);
+    process.stdin.once('end', answer);
   });
 }
 
@@ -268,7 +295,7 @@ async function init(args) {
   } else if (interactive()) {
     mode = await askMode(set);
   } else {
-    throw usage('bloop: there is no terminal to ask which mode. Pass --mode lite, standard or strict, or --yes for standard');
+    throw new Exit(64, 'bloop: there is no terminal to ask which mode. Pass --mode lite, standard or strict, or --yes for standard. Nothing was written');
   }
 
   const s = mergeSettings(settings);
@@ -335,6 +362,219 @@ function installFor(root, list) {
     ?? null;
 }
 
+// --- mode -----------------------------------------------------------------------
+
+// Who answers each question that one mode answers and another leaves to a person.
+// The first column is the question as the table "What each mode answers" in
+// references/modes.md words it, and tests/cli-mode.test.sh keeps them in step
+const ANSWERS = [
+  ['Is this restate right?', { lite: 'bloop says yes', standard: 'not asked, the brief carries it', strict: 'you' }],
+  ['Approve this plan?', { lite: 'bloop says yes', standard: 'you, once per issue, on brief.md with /bloop:sign <id> go', strict: 'you, for every plan' }],
+  ['A starred product decision in `## Assumptions`', { lite: 'asked before the work starts', standard: 'you, in the brief', strict: 'you' }],
+  ['A menu with `← recommended`', { lite: 'the recommended option', standard: 'the recommended option', strict: 'you' }],
+  ['Merge, `RISK: low` or `medium`', { lite: 'bloop merges when the gate and the lenses pass', standard: 'bloop merges when every condition in deliver holds', strict: 'you, with /bloop:sign <id> merge' }],
+  ['Merge, `RISK: high`', { lite: 'bloop merges, with a notice', standard: 'you, with /bloop:sign <id> merge', strict: 'you, with /bloop:sign <id> merge' }],
+  ['The approver says `ESCALATE`', { lite: 'no approver runs', standard: 'you', strict: 'you' }],
+  ['A protected path has to change', { lite: 'bloop grants it, with a notice', standard: "the brief's signature, for the paths it lists", strict: 'you, for each path' }],
+  ['Review', { lite: 'reviewer-code, plus reviewer-security when it touches security. No approver', standard: 'every lens the plan routes, then the approver', strict: 'every lens the plan routes, then the approver' }],
+];
+const LOOP = {
+  maxRounds: { lite: 5, standard: 3, strict: 3 },
+  autoBudget: { lite: 'no cap', standard: 12, strict: 12 },
+  concurrency: { lite: 1, standard: 2, strict: 2 },
+};
+
+function changes(from, to, config) {
+  const lines = [];
+  for (const [question, who] of ANSWERS) {
+    if (who[from] === who[to]) continue;
+    lines.push(`  ${question.replace(/`/g, '')}`, `    was  ${who[from]}`, `    now  ${who[to]}`);
+  }
+  const loop = isObject(config?.loop) ? config.loop : {};
+  for (const [key, by] of Object.entries(LOOP)) {
+    if (by[from] === by[to]) continue;
+    if (loop[key] !== undefined) lines.push(`  loop.${key} stays ${JSON.stringify(loop[key])}, the number written in the config`);
+    else lines.push(`  loop.${key} ${by[from]} → ${by[to]}`);
+  }
+  return lines;
+}
+
+async function mode(args) {
+  const names = args.filter((a) => !a.startsWith('-'));
+  if (names.length > 1 || names.length !== args.length) throw usage('bloop: mode takes one name, lite, standard or strict, or nothing');
+  const root = projectRoot();
+  const config = readJson(root, CONFIG);
+  const current = readMode(config);
+  const older = current.from === 'loop.mode' || current.from === 'loop.trustLevel';
+  const why = {
+    default: `${config ? `${CONFIG} has no "mode"` : `there is no ${CONFIG}`}, so bloop reads it as strict`,
+    invalid: `"mode" in ${CONFIG} is ${JSON.stringify(current.was)}, not lite, standard or strict, so bloop reads it as strict`,
+    'loop.mode': `bloop read it from the older ${current.from} "${current.was}"`,
+    'loop.trustLevel': `bloop read it from the older ${current.from} "${current.was}"`,
+  }[current.from];
+  if (!names.length) {
+    process.stdout.write(`${current.mode}\n`);
+    if (why) process.stderr.write(`bloop: ${why}${older ? '. bin/doctor --fix moves it to the top-level "mode"' : ''}\n`);
+    return 0;
+  }
+  const to = names[0];
+  checkModeName(to);
+  personOnly('Changing the mode');
+  if (current.from === 'mode' && current.mode === to) {
+    process.stdout.write(`bloop mode · already ${to}, nothing changed\n`);
+    return 0;
+  }
+  const c = mergeConfig(config, to);
+  writeText(root, CONFIG, c.text);
+  const lines = [`bloop mode · ${current.mode} → ${to}, written to ${CONFIG}`];
+  if (why) lines.push(`Before this, ${why}.`);
+  const diff = changes(current.mode, to, config?.value);
+  lines.push('', diff.length ? 'What changes, from references/modes.md' : 'Who answers what stays the same.', ...diff);
+  lines.push(
+    '',
+    'What stays in every mode: every check in checks.sh and every review finding must pass, and deploys,',
+    'rollbacks, credentials, permissions and the mode itself wait for a person.',
+  );
+  if (older) {
+    lines.push(`${current.from} "${current.was}" is still in ${CONFIG} and is ignored now. bin/doctor --fix takes it out.`);
+  }
+  if (!config) lines.push(`${CONFIG} was created. ${NPX} init also enables the plugin for this project.`);
+  process.stdout.write(lines.join('\n') + '\n');
+  return 0;
+}
+
+// --- doctor ---------------------------------------------------------------------
+
+async function doctor(args) {
+  if (args.length) throw usage('bloop: doctor takes no arguments');
+  const root = projectRoot();
+  const rows = [];
+  const check = (level, message, fix) => rows.push({ level, message, fix });
+  const tryRead = (rel) => {
+    try { return { file: readJson(root, rel) }; } catch (e) { return { error: e.message }; }
+  };
+
+  const s = tryRead(SETTINGS);
+  if (s.error) check('fail', `${SETTINGS} is not valid JSON`, 'Fix it by hand');
+  else if (!s.file) check('fail', `No ${SETTINGS}, so bloop is not enabled for this project`, `${NPX} init`);
+  else {
+    const v = isObject(s.file.value) ? s.file.value : {};
+    if (v.enabledPlugins?.[PLUGIN_ID] === true) check('ok', `${SETTINGS} enables ${PLUGIN_ID}`);
+    else check('fail', `${SETTINGS} does not enable ${PLUGIN_ID}`, `${NPX} init`);
+    const m = v.extraKnownMarketplaces?.[MARKETPLACE];
+    if (isDeepStrictEqual(m, MARKETPLACE_ENTRY)) check('ok', `${SETTINGS} declares the bloop marketplace, github groovycorp/bloop`);
+    else if (m) check('info', `${SETTINGS} declares the bloop marketplace as ${JSON.stringify(m.source ?? m)}, not github groovycorp/bloop`, 'Leave it when it is a clone you work on');
+    else check('fail', `${SETTINGS} does not declare the bloop marketplace, so a fresh clone cannot find the plugin`, `${NPX} init`);
+  }
+  const local = tryRead('.claude/settings.local.json');
+  if (local.file?.value?.enabledPlugins?.[PLUGIN_ID] === false) {
+    check('warn', `.claude/settings.local.json turns ${PLUGIN_ID} off on this machine`, 'Take that line out to use bloop here');
+  }
+
+  const c = tryRead(CONFIG);
+  if (c.error) check('fail', `${CONFIG} is not valid JSON`, 'Fix it by hand');
+  else if (!c.file) check('fail', `No ${CONFIG}`, `${NPX} init`);
+  else {
+    const m = readMode(c.file);
+    if (m.from === 'mode') check('ok', `${CONFIG} sets mode ${m.mode}`);
+    else if (m.from === 'invalid') check('fail', `mode ${JSON.stringify(m.was)} in ${CONFIG} is not lite, standard or strict, so bloop reads it as strict`, `${NPX} mode <lite|standard|strict>`);
+    else if (m.from === 'default') check('warn', `${CONFIG} has no mode, so bloop runs as strict`, `${NPX} mode <lite|standard|strict>`);
+    else check('warn', `${CONFIG} sets the mode the older way, ${m.from} "${m.was}", read as ${m.mode}`, 'bin/doctor --fix, after bin/doctor --dry-run');
+  }
+
+  const ignore = existsSync(join(root, '.gitignore')) ? readFileSync(join(root, '.gitignore'), 'utf8').split(/\r?\n/).map((l) => l.trim()) : [];
+  const missing = IGNORE.filter((l) => !ignore.includes(l) && !ignore.includes(l.replace(/\/$/, '')));
+  if (missing.length) check('warn', `.gitignore lacks ${missing.join(' ')}, so they can land in a commit`, `${NPX} init adds them`);
+  else check('ok', `.gitignore has bloop's lines`);
+
+  const list = installs();
+  const found = installFor(root, list);
+  if (!list) check('warn', `Could not ask ${claudeBin()} which plugins are installed`, 'Install Claude Code, or check `claude plugin list` works');
+  else if (!found) check('warn', `bloop is not installed for this project on this machine, so Claude Code shows an "isn't installed here" error`, `claude plugin install ${PLUGIN_ID} --scope project`);
+  else {
+    check('ok', `bloop is installed at ${found.scope} scope${found.version ? `, version ${found.version}` : ''}`);
+    if (found.scope !== 'user' && list.some((p) => p.scope === 'user')) {
+      check('info', 'bloop is installed at both user and project scope. The project install is the one that loads here', '');
+    }
+  }
+
+  const levelWidth = 5;
+  const lines = [`bloop doctor · ${root}`, ''];
+  for (const r of rows) lines.push(`${r.level.padEnd(levelWidth)} ${r.message}${r.fix ? `\n${' '.repeat(levelWidth + 1)}→ ${r.fix}` : ''}`);
+  let failed = rows.some((r) => r.level === 'fail');
+
+  const plugin = process.env.BLOOP_PLUGIN_ROOT || found?.installPath;
+  const script = plugin && join(plugin, 'bin', 'doctor');
+  lines.push('');
+  if (script && existsSync(script)) {
+    lines.push(`The plugin's own checks: ${script} --offline. The version check against GitHub is skipped, so nothing goes over the network`, '');
+    process.stdout.write(lines.join('\n') + '\n');
+    const r = spawnSync(script, ['--offline'], { cwd: root, stdio: 'inherit', env: { ...process.env, CLAUDE_PLUGIN_ROOT: plugin } });
+    if (r.status !== 0) failed = true;
+  } else {
+    lines.push('No installed plugin was found, so only the files above were checked. Once it is installed, this also runs its bin/doctor');
+    process.stdout.write(lines.join('\n') + '\n');
+  }
+  return failed ? 1 : 0;
+}
+
+// --- remove ---------------------------------------------------------------------
+
+function countFiles(dir) {
+  let n = 0;
+  for (const e of readdirSync(dir, { withFileTypes: true })) n += e.isDirectory() ? countFiles(join(dir, e.name)) : 1;
+  return n;
+}
+
+async function remove(args) {
+  const flags = parseFlags(args, { purge: 'flag', yes: 'flag' });
+  const root = projectRoot();
+  const settings = readJson(root, SETTINGS);
+  const bloopDir = join(root, '.bloop');
+
+  // The purge is decided before anything is written, so a no changes nothing
+  let purge = false;
+  if (flags.purge && existsSync(bloopDir)) {
+    personOnly('Deleting .bloop/');
+    const n = countFiles(bloopDir);
+    if (flags.yes) purge = true;
+    else if (interactive()) purge = await confirm(`Delete .bloop/ and the ${n} file${n === 1 ? '' : 's'} in it, issues and config included? This cannot be undone`);
+    else throw new Exit(64, 'bloop: there is no terminal to confirm deleting .bloop/. Pass --yes to delete it. Nothing was changed');
+    if (!purge) {
+      process.stdout.write('bloop remove · nothing was changed\n');
+      return 0;
+    }
+  }
+
+  const removed = [];
+  if (settings) {
+    if (!isObject(settings.value)) throw new Exit(1, `bloop: ${SETTINGS} is not a JSON object. Nothing was changed`);
+    let { text } = settings;
+    for (const [container, key] of [['enabledPlugins', PLUGIN_ID], ['extraKnownMarketplaces', MARKETPLACE]]) {
+      const obj = settings.value[container];
+      if (!isObject(obj) || !(key in obj)) continue;
+      // A container that held only bloop's key goes with it
+      if (Object.keys(obj).length === 1) text = deleteMember(text, [], container);
+      else text = deleteMember(text, [container], key);
+      removed.push(`${container} "${key}"`);
+    }
+    if (text !== settings.text) writeText(root, SETTINGS, text);
+  }
+  if (purge) rmSync(bloopDir, { recursive: true, force: true });
+
+  const lines = [`bloop remove · ${root}`, ''];
+  lines.push(`  ${SETTINGS.padEnd(23)} ${removed.length ? `removed ${removed.join(' · ')}` : settings ? 'had no bloop keys' : 'not there'}`);
+  lines.push(`  ${'.bloop/'.padEnd(23)} ${purge ? 'deleted' : existsSync(bloopDir) ? 'kept. remove --purge deletes it' : 'not there'}`);
+  lines.push('', `This machine may still have the plugin installed for this project. To take it off: claude plugin uninstall ${PLUGIN_ID} --scope project`);
+  // The merge rule is the answer to a guardrails question, so it stays for a person to take out
+  const allow = settings?.value?.permissions?.allow;
+  if (Array.isArray(allow) && allow.some((r) => typeof r === 'string' && r.includes('/bin/ship" --merge'))) {
+    lines.push(`permissions.allow in ${SETTINGS} still holds bloop's merge rule. Take it out by hand if nothing runs bloop's merge any more`);
+  }
+  process.stdout.write(lines.join('\n') + '\n');
+  return 0;
+}
+
 // --- main -----------------------------------------------------------------------
 
 async function main(argv) {
@@ -348,6 +588,9 @@ async function main(argv) {
     return 0;
   }
   if (cmd === 'init') return init(rest);
+  if (cmd === 'mode') return mode(rest);
+  if (cmd === 'doctor') return doctor(rest);
+  if (cmd === 'remove') return remove(rest);
   throw usage(`bloop: unknown command "${cmd}"`);
 }
 

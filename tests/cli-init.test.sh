@@ -5,25 +5,7 @@
 # never picks the mode for a person.
 . "$(dirname "$0")/lib.sh"
 
-command -v node >/dev/null 2>&1 || skip 'node is not installed, so the npm installer cannot run'
-CLI="$CLAUDE_PLUGIN_ROOT/cli/bloop.mjs"
-WORK=$(mktemp -d 2>/dev/null || mktemp -d -t bloop-test)
-WORK=$(cd "$WORK" && pwd -P)
-trap 'rm -rf "$WORK"' EXIT
-
-# A claude stub: it logs every call and lists the installs in $WORK/installs.json
-mkdir -p "$WORK/home"
-printf '[]\n' > "$WORK/installs.json"
-cat > "$WORK/claude" <<EOF
-#!/bin/sh
-printf '%s\n' "\$*" >> "$WORK/claude.log"
-[ "\$*" = 'plugin list --json' ] && cat "$WORK/installs.json"
-exit 0
-EOF
-chmod +x "$WORK/claude"
-bloop() { env -u CLAUDECODE HOME="$WORK/home" BLOOP_CLAUDE="$WORK/claude" node "$CLI" "$@" < /dev/null; }
-json() { node -e 'const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const r = eval("v" + process.argv[2]); console.log(r === undefined ? "" : JSON.stringify(r))' "$@"; }
-repo() { rm -rf "$WORK/repo"; mkdir "$WORK/repo"; cd "$WORK/repo" || exit 1; git init -q; }
+cli_setup
 
 # --- an empty repo ---------------------------------------------------------------
 repo
