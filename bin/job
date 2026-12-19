@@ -14,12 +14,18 @@
 #   bin/job --dir <id>   print the absolute path of the issue's folder, in the main checkout
 #   bin/job <issue-id>   JSON for a single issue, open or archived
 #
+# The JSON for the whole board carries "mode": the project's mode and the loop
+# numbers in force, as bin/mode reads them. references/modes.md says what each
+# mode answers.
+#
 # The board is a view, never the truth. It is rebuilt from the files every time
 # and gitignored, because folders moved on two branches do not merge.
 #
 # .bloop/upstream/ holds problems whose fix is in the bloop plugin. They are
 # never issues of this project, so nothing here lists, counts or runs them.
 set -u
+
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
 
 # The main checkout, even when called from inside a worktree: issue files live
 # only there. git lists the main worktree first.
@@ -49,6 +55,10 @@ ISSUES_DIR=$(tm issuesDir); [ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
 ARCHIVE_DIR="$(dirname "$ISSUES_DIR")/archive"
 BOARD_DIR="$(dirname "$ISSUES_DIR")/board"
 UPSTREAM_DIR=.bloop/upstream
+
+# lite, standard or strict, with its loop numbers. bin/mode is the one reader
+MODE_JSON=$("$HERE/mode")
+MODE=$(printf '%s' "$MODE_JSON" | sed -n 's/^{"mode":"\([a-z]*\)".*/\1/p')
 
 if [ "$PROVIDER" != local ]; then
   printf 'bloop: provider is %s, so the issues do not live in this repo\n' "$PROVIDER" >&2
@@ -509,10 +519,10 @@ done
 
 if [ "$BRIEF" = 1 ]; then
   if [ "$TOTAL" = 0 ]; then
-    printf 'bloop: no open issues in %s · archived %s\n' "$ISSUES_DIR" "$ARCHIVED"
+    printf 'bloop: no open issues in %s · archived %s · mode %s\n' "$ISSUES_DIR" "$ARCHIVED" "$MODE"
   else
-    printf 'bloop: %s issues · ready to continue %s · waiting on a human %s · broken %s · in box 6 %s · done %s · rejected %s · archived %s\n' \
-      "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED"
+    printf 'bloop: %s issues · ready to continue %s · waiting on a human %s · broken %s · in box 6 %s · done %s · rejected %s · archived %s · mode %s\n' \
+      "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED" "$MODE"
   fi
   exit 0
 fi
@@ -522,6 +532,7 @@ printf '  "root": %s,\n' "$(jstr "$ROOT")"
 printf '  "provider": %s,\n' "$(jstr "$PROVIDER")"
 printf '  "issuesDir": %s,\n' "$(jstr "$ISSUES_DIR")"
 printf '  "archiveDir": %s,\n' "$(jstr "$ARCHIVE_DIR")"
+printf '  "mode": %s,\n' "$MODE_JSON"
 printf '  "counts": { "total": %s, "open": %s, "blocked": %s, "broken": %s, "ready": %s, "done": %s, "rejected": %s, "archived": %s },\n' \
   "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED"
 printf '  "issues": [\n'

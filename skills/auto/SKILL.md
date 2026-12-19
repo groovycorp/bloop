@@ -18,7 +18,7 @@ description: Drives issues through bloop on their own, from box 2 Issue/Story/Ta
 
 ## Standing rules
 
-1. **Never sign for a person.** A question waits for a person unless `loop.trustLevel` or the run's mode answers it. `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` is the only list of what a level answers, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` the only list of what a mode answers. Read both before the first run. A person's yes counts only when given **in this session**, and you pass on their exact words. Never answer a question on anyone's behalf because the answer looks obvious
+1. **Never sign for a person.** A question waits for a person unless `loop.trustLevel` or the run's mode answers it. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the only list of what a level answers, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` the only list of what a mode answers. Read both before the first run. A person's yes counts only when given **in this session**, and you pass on their exact words. Never answer a question on anyone's behalf because the answer looks obvious
 2. **`bin/job` picks the skill.** Run the one in its `skill` field and nothing else. Never skip a box, never run two boxes at once, never choose a skill yourself
 3. **Never trust a report.** After every run, read `bin/job` again. Only a change in `state` counts as progress
 4. **One issue at a time**, in both modes
@@ -82,7 +82,7 @@ When a skill needs a person, wherever it runs, first look the question up:
 | Mode | Where to look | When it answers |
 | --- | --- | --- |
 | `bypass` or `brainrot` | `references/modes.md` | Answer as the table says. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. A notice goes in `## Notices` |
-| `normal`, at `trusted` or `autonomous` | `references/trust-levels.md` | Answer it as the list says: yes, or the recommended option. Pass `trustLevel <level> answers: <the answer>` back to the skill, and add a row to `## Answered by trust level` in `auto.md` |
+| `normal`, at `trusted` or `autonomous` | `references/modes.md` | Answer it as the list says: yes, or the recommended option. Pass `trustLevel <level> answers: <the answer>` back to the skill, and add a row to `## Answered by trust level` in `auto.md` |
 | `normal`, at `supervised`, or a question no list answers | | Ask, as below |
 
 Asking depends on how the run started:

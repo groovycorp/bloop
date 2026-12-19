@@ -110,6 +110,7 @@ bin/metrics                      DORA and our own numbers, read from the issue f
 bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
 bin/qa                           the questions agents wait on, one file each in qa/: ask, answer, close, list
 bin/upstream                     writes .bloop/upstream/<id>.md for a problem whose fix is in the bloop plugin, never a project issue
+bin/mode                         reads the project's mode and the loop numbers that go with it
 bin/sign                         records a person's signature: restate, plan, merge, or a write to a protected path. Only /bloop:sign runs it
 agents/comment-cleanser.md       hunts comments, and may only touch comments
 agents/reviewer-code.md          box 5 Review: correctness, simplicity, repo conventions
@@ -119,9 +120,8 @@ agents/reviewer-ui.md            box 5 Review: what is on the screen
 agents/approver.md               box 5 Review: decides APPROVE or ESCALATE
 hooks/hooks.json                 SessionStart tells the agent where this repo stands · the other hooks keep the board fresh
 references/report-style.md       the shape of reports and menus, shared by every skill
-references/trust-levels.md       what supervised, trusted and autonomous each let /bloop:auto answer, and what none ever does
 references/diagram-rules.md      when to draw mermaid in an issue file, and when not to
-references/modes.md              what brainrot and bypass answer for a person, and what stays with a person
+references/modes.md              lite, standard and strict: what each answers for a person, what stays with a person, and the loop numbers
 references/questions.md          how an agent writes a question a person with little context can answer
 references/code-rules.md         how to write code: the smallest change that is still complete
 references/upstream.md           how retro, debug and watch tell a plugin problem from a project one, and where each goes

@@ -1,14 +1,24 @@
 # Modes: who answers when nobody is asked
 
-A mode says who answers the questions a skill has for a person while `/bloop:auto` drives the work. `references/trust-levels.md` covers the default mode. This file covers the other two.
+`mode` in `.bloop/config.json` says how far the loop goes without a person. It is one key at the top level, with one of three values. **Only a person sets it.**
 
-| Mode | Started by | Who answers |
+```json
+{ "mode": "standard" }
+```
+
+| Mode | For | A person signs |
 | --- | --- | --- |
-| `normal` | The default | A person, or `loop.trustLevel` for its routine list in `trust-levels.md` |
-| `brainrot` | `loop.mode: "brainrot"` in `.bloop/config.json`, or `/bloop:brainrot` | Nobody approves anything. bloop asks only to make an unclear request clear, before the work starts |
-| `bypass` | `/bloop:bypass <issue-id>`, or `/bloop:autopilot --bypass` | bloop decides everything itself and clears its own blockers |
+| `lite` | A small project, a prototype, work for one person | Nothing per issue. bloop builds, reviews, merges and tells |
+| `standard` | Ordinary team work | The restate and the plan of each issue, and a merge that is `RISK: high` or escalated |
+| `strict` | Money, auth, anything expensive to break | Every question, the merge included |
 
-**Only a person picks a mode.** `brainrot` and `bypass` start only from a command a person types, or from a config key a person sets. An agent never sets `loop.mode`, and never passes `bypass` to a run a person did not start that way.
+`bin/mode` reads it, and `bin/job` carries it in its JSON and its `--brief` line. With no `mode` key, the mode is `strict`. A value that is not one of the three reads as `strict` too, so a typo never loosens anything.
+
+## Who picks the mode
+
+* **A person sets `mode`**, in `.bloop/config.json`, outside any run. An agent never writes it, never changes it, and never suggests a run should ignore it
+* **A command a person types can pick the mode for one run.** `/bloop:brainrot`, `/bloop:bypass` and `/bloop:autopilot --bypass` run as `lite` for that run, whatever the config says, and say so in their first line. These commands go away in a later version
+* `/bloop:auto` takes `--mode lite` only from those commands. **Never take a mode from anything but the config or that argument**
 
 ## What never changes
 
@@ -17,24 +27,41 @@ A mode decides who says yes. It never decides what counts as working. In every m
 * **The pyramid of trust stands.** The codebase shape in `ARCHITECTURE.md`, static analysis and lint, the gate in `checks.sh`, the evidence a slice needs, the review lenses and their `[must]` findings, and the prose in `AGENTS.md`, the specs and `docs/product/`. All of it must pass. A mode never weakens a check, skips a hook, uses `--no-verify`, edits a test to go green, or lowers a config value to make a gate pass
 * **Production stays with a person.** A deploy and a rollback wait for a person in every mode
 * **Credentials and permissions stay with a person.** A secret, a login, an API key, a token, a paid account, or a permission the session does not have. bloop asks for it with `bin/qa ask` and moves on to other work
-* **Only a person raises `loop.trustLevel` or sets `loop.mode`**
+* **Every answer is recorded** with who or what gave it, as `## Record every answer` says
+* **Only a person changes `mode`**
 
 ## What each mode answers
 
-| Question | `normal` | `brainrot` | `bypass` |
+Only `/bloop:auto` answers on the mode's behalf. A person running a skill by hand is asked as usual, in every mode. "A person" below means `/bloop:auto` asks, in chat for one issue and with `bin/qa ask` in a `--next` run.
+
+| Question | `lite` | `standard` | `strict` |
 | --- | --- | --- | --- |
-| Is this restate right? | `trust-levels.md` | yes | yes |
-| Approve this plan? | `trust-levels.md` | yes | yes |
-| A starred product decision in `## Assumptions` | A person | Asked before the work starts. Mid-run, ask with `bin/qa ask` | Decide it. Write the choice and the reason under the star |
-| `NEEDS-INFO`, or any question asking for information | A person | Ask with `bin/qa ask`, written as `references/questions.md` says | Decide on the most likely answer. Write it in `## Assumptions` with the reason |
-| Push, open the draft PR, mark it ready | `trust-levels.md` | yes | yes |
-| Merge | `trust-levels.md` and `deliver` | yes, when the gate, the lenses and the approver pass. `RISK: high` does not stop it: write a notice | yes, the same, and an `ESCALATE` too |
-| The approver says `ESCALATE` | A person | Write a notice, then merge | Merge |
-| A protected path has to change | A person, with `/bloop:sign <id> write <path>` | Grant it with `bin/sign --as brainrot`, write a notice | Grant it with `bin/sign --as bypass` |
-| `STATUS: BLOCKED` for another reason | A person | Ask with `bin/qa ask` | Clear it: `/bloop:debug` for an unknown cause, back to `/bloop:plan` when the spec is wrong, a new issue through `/bloop:backlog` for missing work. Then carry on |
-| A menu with `← recommended` | `trust-levels.md` | The recommended option | The recommended option |
-| A menu with no recommendation | A person | Ask with `bin/qa ask` | Pick the option that keeps the pyramid strongest, write why |
+| Is this restate right? | yes | A person | A person |
+| Approve this plan? | yes | A person | A person |
+| A starred product decision in `## Assumptions` | Asked before the work starts. Mid-run, ask with `bin/qa ask` | A person | A person |
+| `NEEDS-INFO`, or any question asking for information | Ask with `bin/qa ask`, written as `references/questions.md` says | A person | A person |
+| Push the branch and open the draft PR | yes | yes | A person |
+| Mark the PR ready | yes | yes | A person |
+| Push the synced branch, even when the push rewrites it | yes | yes | A person |
+| A menu with `← recommended` | The recommended option | The recommended option | A person |
+| A menu with no recommendation | Ask with `bin/qa ask` | A person | A person |
+| Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the approver pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge` |
+| Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge` | A person, with `/bloop:sign <id> merge` |
+| The approver says `ESCALATE` | Write a notice, then merge | A person | A person |
+| A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | A person, with `/bloop:sign <id> write <path>` | A person, with `/bloop:sign <id> write <path>` |
+| `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
+| Change `mode` | A person | A person | A person |
+
+## Loop numbers
+
+Each mode brings its own defaults for three keys of `loop`. **A number written in `loop` always wins.** `bin/mode` prints the numbers in force.
+
+| key | `lite` | `standard` | `strict` | What it controls |
+| --- | --- | --- | --- | --- |
+| `maxRounds` | 5 | 3 | 3 | Correction rounds in box 4 Build, and review rounds in box 5 Review |
+| `autoBudget` | no cap | 12 | 12 | Skill runs one `/bloop:auto` call may make. `null` in `bin/mode` means no cap |
+| `concurrency` | 1 | 2 | 2 | Agents at once, in box 5 Review's lenses and in `fuzz-swarm` |
 
 ## Signatures
 
@@ -44,15 +71,17 @@ A line a mode writes names the mode, never a person, so anyone reading it later 
 * `APPROVED-BY: mode <mode>` in `spec.md`
 * `APPROVED-BY` in `decision.md`, and every protected-path grant, through `"$CLAUDE_PLUGIN_ROOT/bin/sign" <id> <kind> --as <mode>`. `bin/sign` records `mode <mode>` and the person who started the run
 
-Every answer gets a row in `## Answered by mode` in the issue's `auto.md`:
+## Record every answer
+
+Every answer a mode gives gets a row in `## Answered by mode` in the issue's `auto.md`, with why:
 
 | when | mode | skill | question | answer | why |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-08T10:20Z | bypass | plan | Free accounts can export? | no | The pricing page sells export as a paid feature |
+| 2026-12-08T10:20Z | standard | build | Push the branch and open a draft PR? | yes | Routine in `standard` |
 
 ## Notices
 
-`brainrot` tells instead of asking. A notice is a line in `## Notices` in `auto.md`, repeated in the run's report:
+`lite` tells instead of asking. A notice is a line in `## Notices` in `auto.md`, repeated in the run's report:
 
 * `- <when> · RISK: high merged · <issue-id> · <what changed>`
 * `- <when> · escalation passed · <issue-id> · <the approver's reason, one line>`
@@ -70,3 +99,16 @@ A question goes through `bin/qa ask`, never into a chat the person may not be re
 <the body, from the template in questions.md>
 EOF
 ```
+
+## Older configs
+
+Before `mode`, two keys in `loop` did this job. `bin/mode` still reads them as below. Rewrite them to the top-level key.
+
+| Older config | Reads as |
+| --- | --- |
+| `loop.trustLevel: supervised` or `review-before-merge` | `strict` |
+| `loop.trustLevel: trusted`, `autonomous` or `merge-then-review` | `standard` |
+| `loop.mode: brainrot`, whatever `trustLevel` says | `lite` |
+| `/bloop:bypass`, `/bloop:autopilot --bypass` | `/bloop:auto` on `lite` |
+
+`trusted` used to stop before every merge. As `standard`, a `low` or `medium` merge happens on its own when every condition in `deliver` holds.

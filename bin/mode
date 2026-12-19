@@ -1,0 +1,95 @@
+#!/bin/sh
+# bloop · bin/mode
+#
+# Reads the project's mode from .bloop/config.json and the loop numbers that
+# go with it. references/modes.md says what each mode answers. Reads only.
+#
+#   bin/mode           one line of JSON: the mode, where it came from, and the
+#                      loop numbers in force, defaults filled in
+#   bin/mode --name    the mode alone: lite, standard or strict
+#
+# Where the mode comes from, first match wins:
+#   "mode" at the top level     lite, standard or strict. Only a person sets it
+#   loop.mode: "brainrot"       an older config, read as lite
+#   loop.trustLevel             an older config. supervised and review-before-merge
+#                               read as strict. trusted, autonomous and
+#                               merge-then-review read as standard
+#   nothing                     strict
+# bin/doctor --fix rewrites an older config to the top-level key.
+#
+# A top-level value that is not one of the three reads as strict, with a line on
+# stderr, so a typo never loosens anything.
+#
+# Defaults per mode. An explicit number in "loop" always wins:
+#               lite    standard   strict
+#   maxRounds   5       3          3
+#   autoBudget  null    12         12       null means no cap
+#   concurrency 1       2          2
+set -u
+
+ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+[ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+cd "$ROOT" || exit 1
+
+NAMEONLY=0
+for a in "$@"; do
+  case "$a" in
+    --name) NAMEONLY=1 ;;
+    *) printf 'usage: bin/mode [--name]\n' >&2; exit 64 ;;
+  esac
+done
+
+CONFIG=.bloop/config.json
+FLAT=''
+[ -f "$CONFIG" ] && FLAT=$(tr '\n\t' '  ' < "$CONFIG" 2>/dev/null)
+
+# The top level alone: the outer braces off, then every inner object taken out,
+# innermost first, so a "mode" inside "loop" is never read as the top-level one.
+# Each object becomes @, which no longer matches, so the loop ends
+TOP=$(printf '%s' "$FLAT" | sed -e 's/^[[:space:]]*{//' -e 's/}[[:space:]]*$//' \
+  -e ':a' -e 's/{[^{}]*}/@/' -e 'ta')
+LOOP=$(printf '%s' "$FLAT" | sed -n 's/.*"loop"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
+
+str() { printf '%s' "$1" | sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1; }
+# A whole number, or null. Anything else counts as not set
+num() {
+  n=$(printf '%s' "$LOOP" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -1)
+  if [ -z "$n" ] && printf '%s' "$LOOP" | grep -q "\"$1\"[[:space:]]*:[[:space:]]*null"; then n=null; fi
+  printf '%s' "$n"
+}
+
+MODE=''; FROM=default; WAS=''
+SET=$(str "$TOP" mode)
+OLDMODE=$(str "$LOOP" mode)
+OLDLEVEL=$(str "$LOOP" trustLevel)
+if [ -n "$SET" ]; then
+  case "$SET" in
+    lite|standard|strict) MODE=$SET; FROM=mode ;;
+    *) MODE=strict; FROM=invalid; WAS=$SET
+       printf 'bloop: mode "%s" in %s is not lite, standard or strict, so it reads as strict\n' "$SET" "$CONFIG" >&2 ;;
+  esac
+elif [ "$OLDMODE" = brainrot ]; then
+  MODE=lite; FROM=loop.mode; WAS=$OLDMODE
+elif [ -n "$OLDLEVEL" ]; then
+  FROM=loop.trustLevel; WAS=$OLDLEVEL
+  case "$OLDLEVEL" in
+    trusted|autonomous|merge-then-review) MODE=standard ;;
+    *) MODE=strict ;;
+  esac
+else
+  MODE=strict
+fi
+
+if [ "$NAMEONLY" = 1 ]; then printf '%s\n' "$MODE"; exit 0; fi
+
+case "$MODE" in
+  lite)     R=5; B=null; C=1 ;;
+  *)        R=3; B=12;   C=2 ;;
+esac
+v=$(num maxRounds);   [ -n "$v" ] && [ "$v" != null ] && R=$v
+v=$(num autoBudget);  [ -n "$v" ] && B=$v
+v=$(num concurrency); [ -n "$v" ] && [ "$v" != null ] && C=$v
+
+if [ -n "$WAS" ]; then WASJ="\"$(printf '%s' "$WAS" | tr -d '"\\')\""; else WASJ=null; fi
+printf '{"mode":"%s","from":"%s","was":%s,"maxRounds":%s,"autoBudget":%s,"concurrency":%s}\n' \
+  "$MODE" "$FROM" "$WASJ" "$R" "$B" "$C"

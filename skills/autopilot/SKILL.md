@@ -14,7 +14,7 @@ allowed-tools: Bash(*bin/job *), Bash(*bin/status*), Bash(*bin/sign *), Bash(*bi
 
 ## Standing rules
 
-1. **The mode comes from the command.** `--bypass` runs every issue in mode `bypass`. Without it, the mode is `loop.mode` from config, `normal` when missing. Read `${CLAUDE_PLUGIN_ROOT}/references/modes.md` and `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` before the first pass
+1. **The mode comes from the command.** `--bypass` runs every issue in mode `bypass`. Without it, the mode is `loop.mode` from config, `normal` when missing. Read `${CLAUDE_PLUGIN_ROOT}/references/modes.md` and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` before the first pass
 2. **Done is what `bin/status` says**, never a feeling. Every FR is `merged` or `live`, and no issue is left with a skill to run
 3. **Every pass must move something.** A pass that moves no issue and opens none ends the run with `stall`
 4. **Production, credentials and permissions stay with a person**, in every mode. So does `ARCHITECTURE.md`: a missing requirement is asked about, never written
