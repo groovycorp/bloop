@@ -17,11 +17,46 @@ The contract is the real thing · the gate is a machine · review reads evidence
 
 ## Install
 
+bloop goes into one project at a time. From the root of that project
+
 ```bash
-claude
+npx @groovycorp/bloop init
 ```
 
-Then inside Claude Code
+It asks one question, the mode, with `standard` recommended. `--mode lite`, `--mode standard` or `--mode strict` answers it up front. Then it writes three files in the project and nothing outside it, never `~/.claude`:
+
+| File | What `init` writes |
+| --- | --- |
+| `.claude/settings.json` | `enabledPlugins` `"bloop@bloop": true`, and `extraKnownMarketplaces.bloop` pointing at `groovycorp/bloop`. Every key already there stays as it was |
+| `.bloop/config.json` | `"mode"`. A mode already set stays unless you pick another |
+| `.gitignore` | `.worktrees/`, `.bloop/board/`, `.bloop/serve/` and `.bloop/grants.tsv` |
+
+Commit the three files, then
+
+1. Open Claude Code in the project and trust the folder. Claude Code adds the bloop marketplace the settings name
+2. Install the plugin for this project, in a terminal there. Everyone who clones the repo runs this once
+
+   ```bash
+   claude plugin install bloop@bloop --scope project
+   ```
+
+3. Run `/reload-plugins` in the session, then `/bloop:init`
+
+A repo next to it, without those settings, does not see bloop.
+
+Three more commands, each for the project it runs in
+
+```bash
+npx @groovycorp/bloop mode [lite|standard|strict]   # print the mode, or set it and see what changes
+npx @groovycorp/bloop doctor                        # check the setup, offline
+npx @groovycorp/bloop remove [--purge]              # take bloop's keys out of .claude/settings.json
+```
+
+The npm package is only the installer. The plugin itself still comes from the GitHub marketplace, so there is one copy to keep current. **The package is not on npm yet.** Until it is, run the same commands from a clone, as `node path/to/bloop/cli/bloop.mjs init`.
+
+### Install for every project instead
+
+The older route installs bloop for your user, so it loads in every project. Inside Claude Code
 
 ```
 /plugin marketplace add groovycorp/bloop
@@ -38,7 +73,7 @@ To work on bloop itself, point the marketplace at your own clone instead.
 
 `plugin.json` carries no `version` on purpose. Claude Code then uses the commit, so every merge to `main` is a new version. A fixed version would hold everyone on the old copy until somebody remembered to bump it.
 
-Claude Code does not update a marketplace like this one on its own unless you turn that on. Turn it on once, in `/plugin` → Marketplaces → bloop → auto-update. Claude Code then checks a few minutes after the first message of a session and tells you to run `/reload-plugins`.
+Claude Code does not update a marketplace like this one on its own unless you turn that on. `npx @groovycorp/bloop init` turns it on for the project, with `"autoUpdate": true` in the marketplace entry. On the older route, turn it on once, in `/plugin` → Marketplaces → bloop → auto-update. Claude Code then checks a few minutes after the first message of a session and tells you to run `/reload-plugins`.
 
 To update now instead, run these inside Claude Code
 
@@ -49,10 +84,10 @@ To update now instead, run these inside Claude Code
 then this in a terminal
 
 ```bash
-claude plugin update bloop@bloop
+claude plugin update bloop@bloop --scope project
 ```
 
-then `/reload-plugins` in the session.
+then `/reload-plugins` in the session. For an install from the older route, for every project, leave out `--scope project`.
 
 A clone added with `./path/to/your/clone` loads in place. `git pull` there, then `/reload-plugins`. No update command is needed.
 
@@ -87,7 +122,7 @@ A clone added with `./path/to/your/clone` loads in place. `git pull` there, then
 
 `init` reads the repo before asking anything. If the repo already has something set up, it skips that part and reports what is left.
 
-`mode` in `.bloop/config.json` sets how far bloop goes without you. Only a person sets it:
+`mode` in `.bloop/config.json` sets how far bloop goes without you. Only a person sets it, by hand or with `npx @groovycorp/bloop mode` in their own terminal:
 
 | Mode | You sign |
 | --- | --- |
@@ -102,6 +137,9 @@ Production, deploys, rollbacks, credentials and permissions wait for you in ever
 ```
 .claude-plugin/plugin.json       the plugin itself
 .claude-plugin/marketplace.json  lets you install it from your own machine
+package.json                     the npm installer, @groovycorp/bloop. It ships cli/ and nothing else
+cli/bloop.mjs                    the installer: init, mode, doctor and remove, for the project it runs in. Node built-ins only
+cli/json-edit.mjs                edits a JSON file as text, so the keys bloop does not add keep every byte
 bin/detect                       reads the repo, returns JSON: what exists, what is missing, where to start
 bin/job                          reads .bloop/issues/, returns JSON: which box each issue is in and which skill runs next. --board builds the board view, --next names the issue auto takes
 bin/work                         creates the worktree and branch <type>/<issue-id>, or <type>/<issue-id>-2 when the first one already landed
