@@ -120,6 +120,20 @@ BOUNDARY=''
 anyglob '.dependency-cruiser.*' && BOUNDARY=dependency-cruiser
 [ -z "$BOUNDARY" ] && dep 'eslint-plugin-boundaries' && BOUNDARY=eslint-plugin-boundaries
 
+# dupl counts as on when a golangci config lists it as a linter, as a yaml
+# list item or an array entry, or when checks.sh names it on the command
+# line. A "dupl:" settings block alone does not turn it on.
+DUPLICATES=''
+{ anyglob '.jscpd.json' || dep jscpd; } && DUPLICATES=jscpd
+[ -z "$DUPLICATES" ] && grep -qsE '^[[:space:]]*-[[:space:]]*["'\'']?dupl["'\'']?[[:space:]]*(#.*)?$|["'\'']dupl["'\''][[:space:]]*[],]|enable:[[:space:]]*\[([^]]*[ ,])?dupl[[:space:]]*[],]' .golangci.yml .golangci.yaml .golangci.toml .golangci.json && DUPLICATES=dupl
+[ -z "$DUPLICATES" ] && grep -qsE 'golangci-lint.*(--enable(-only)?[ =]|-E ?)([^ ]*,)?dupl([, ]|$)' checks.sh && DUPLICATES=dupl
+[ -z "$DUPLICATES" ] && grep -qs 'duplicate-code' pyproject.toml .pylintrc pylintrc checks.sh && DUPLICATES=pylint
+
+UNUSED=''
+{ anyglob 'knip.json .knip.json knip.jsonc .knip.jsonc knip.ts knip.config.*' || dep knip; } && UNUSED=knip
+[ -z "$UNUSED" ] && grep -qs 'deptry' pyproject.toml requirements*.txt checks.sh && UNUSED=deptry
+[ -z "$UNUSED" ] && grep -qs 'go mod tidy -diff' checks.sh && UNUSED='go-mod-tidy'
+
 # ---- verification -----------------------------------------------------------
 
 UNIT=''
@@ -232,7 +246,9 @@ cat <<JSON
     "lint": $(jstr "$LINT"),
     "format": $(jstr "$FORMAT"),
     "typecheck": $(jstr "$TYPECHECK"),
-    "boundary": $(jstr "$BOUNDARY")
+    "boundary": $(jstr "$BOUNDARY"),
+    "duplicates": $(jstr "$DUPLICATES"),
+    "unused": $(jstr "$UNUSED")
   },
   "verification": {
     "unit": $(jstr "$UNIT"),

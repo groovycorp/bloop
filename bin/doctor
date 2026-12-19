@@ -278,16 +278,23 @@ if [ -d docs/product ] || [ -d .bloop/serve ]; then
   fi
 fi
 # The tools the config says checks.sh uses
-for t in $(cfg lint) $(cfg format) $(cfg typecheck | cut -d' ' -f1) $(cfg boundary) $(cfg unit | cut -d' ' -f1); do
+for t in $(cfg lint) $(cfg format) $(cfg typecheck | cut -d' ' -f1) $(cfg boundary) $(cfg duplicates) $(cfg unused) $(cfg unit | cut -d' ' -f1); do
   case "$t" in
-    golangci-lint|gofmt|go|eslint|biome|ruff|mypy|pytest|cargo|vitest|jest|tsc) bin=$t ;;
-    depguard) bin=golangci-lint ;;
+    golangci-lint|gofmt|go|eslint|biome|ruff|mypy|pytest|cargo|vitest|jest|tsc|jscpd|knip|pylint|deptry) bin=$t ;;
+    depguard|dupl) bin=golangci-lint ;;
+    go-mod-tidy) bin=go ;;
     *) continue ;;
   esac
-  case "$bin" in vitest|jest|eslint|biome|tsc) [ -d node_modules ] && continue ;; esac
+  case "$bin" in vitest|jest|eslint|biome|tsc|jscpd|knip) [ -d node_modules ] && continue ;; esac
   has "$bin" || check tools "$bin" warn "The config names $t, but $bin is not on PATH, so checks.sh will fail" "Install $bin"
 done
 [ -f checks.sh ] && { [ -x checks.sh ] || check tools checks warn "checks.sh is not executable" "chmod +x checks.sh"; }
+if [ -f checks.sh ]; then
+  for s in 'duplicate code' 'unused code and dependencies'; do
+    grep -qs "step \"$s\"" checks.sh \
+      || check tools "hygiene-$(printf '%s' "$s" | cut -d' ' -f1)" info "checks.sh has no \"$s\" step, so nothing catches it before review" "/bloop:guardrails to add it, or leave it out on purpose"
+  done
+fi
 if [ -f lefthook.yml ]; then
   if grep -qs lefthook .git/hooks/pre-commit; then check tools lefthook ok "lefthook git hooks are installed"
   else check tools lefthook warn "lefthook.yml exists but its git hooks are not installed, so commits skip them" "lefthook install"; fi
