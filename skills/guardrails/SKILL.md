@@ -1,6 +1,6 @@
 ---
 name: guardrails
-description: Set up or change a project's guardrails in bloop. Lint, typecheck, format, boundary rules, unit and integration tests, checks.sh, AGENTS.md, CI, task management, git strategy, commitlint, feature flags, secret scanning, dependency audit, Claude hooks, git hooks and the Handdraw board. Use when setting up linting, tests, CI, git hooks, commit conventions, security scanning or agent rules, or when the user says guardrails, set up lint, set up CI, set up tests, add a hook.
+description: Set up or change a project's guardrails in bloop. Lint, typecheck, format, boundary rules, duplicate code, unused code and dependencies, unit and integration tests, checks.sh, AGENTS.md, CI, task management, git strategy, commitlint, feature flags, secret scanning, dependency audit, Claude hooks, git hooks and the Handdraw board. Use when setting up linting, duplicate or unused code checks, tests, CI, git hooks, commit conventions, security scanning or agent rules, or when the user says guardrails, set up lint, set up CI, set up tests, add a hook.
 ---
 
 # guardrails
@@ -38,7 +38,7 @@ Work in this order. Anything the user skips gets skipped and recorded, with what
 
 | req | What it sets up | Files produced |
 | --- | --- | --- |
-| 4 | lint, format, typecheck, boundary rules | config for the chosen tools + `.dependency-cruiser.cjs` |
+| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies | config for the chosen tools + `.dependency-cruiser.cjs` |
 | 5 | unit tests, integration tests | config for vitest or whatever was chosen + Bruno or MSW |
 | 6 | `checks.sh` | `checks.sh` |
 | 7 | prose and companions | `AGENTS.md`, `.claude/skills/`, `review.risk` and `companions` in config |
@@ -62,6 +62,7 @@ Templates for every file live in the plugin's `templates/`. Copy and adjust to t
 `checks.sh` has to be the one thing both a dev machine and CI call. If CI runs anything that is not in `checks.sh`, the promise is broken.
 
 * `./checks.sh` runs static + unit + component. Used on every slice, must run offline
+* Static includes the two hygiene steps, duplicate code and unused code and dependencies. They matter most where review is thin, as in mode `lite` where no person reads the change before it merges, yet every mode runs them. Never drop them to make the gate faster. On a repo that already has code, start them from a ceiling, as `references/menus.md` says under req 4
 * `./checks.sh --e2e` also runs the E2E smoke test. Used before merging
 * The dependency audit is **not in** `checks.sh`, because it needs the network and its result changes on its own even when the code does not
 

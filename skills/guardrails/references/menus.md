@@ -33,6 +33,21 @@ Every menu lets the user type something else. The recommendation changes when `b
 | 2 | eslint-plugin-boundaries | Lives inside eslint. Pick this if eslint was already chosen |
 | 3 | Skip | init will warn that nothing enforces the layers |
 
+**Which duplicate code check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **jscpd** ← recommended | Finds copy-pasted blocks across files. A dev dependency, so it runs offline |
+| 2 | Skip | Copied code goes unnoticed until review, and in `lite` no person reads the change |
+
+**Which unused code and dependency check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **knip** ← recommended | Unused files, exports and dependencies, missing dependencies, and the same thing exported twice, in one tool |
+| 2 | knip, dependencies only | `knip --dependencies`. For a large existing repo where unused exports would flood the first run |
+| 3 | Skip | `package.json` keeps growing, and dead files stay |
+
 ### Go
 
 **Which lint?**
@@ -51,6 +66,22 @@ Format is `gofmt`. No need to ask.
 | 1 | **go-arch-lint** ← recommended | Declares layers as yaml, separate from general lint |
 | 2 | depguard | Already inside golangci-lint, nothing extra to install |
 
+**Which duplicate code check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **`dupl` in golangci-lint** ← recommended | Already inside golangci-lint. Enable it under `linters.enable` in `.golangci.yml` (`version: "2"`) |
+| 2 | jscpd | Works across languages, but needs Node.js on every machine that runs the gate |
+| 3 | Skip | Copied code goes unnoticed until review |
+
+**Which unused code and dependency check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **`unused` in golangci-lint + `go mod tidy -diff`** ← recommended | `unused` finds dead code. `go mod tidy -diff` fails when `go.mod` lists a module nobody imports or misses one, and needs Go 1.23 or newer. It reads the module cache, so run `go mod download` once before the gate goes offline |
+| 2 | `unused` only | Dead code only. `go.mod` can still drift |
+| 3 | Skip | Dead code stays, and `go.mod` can drift |
+
 ### Python
 
 **Which lint and format?**
@@ -66,6 +97,36 @@ Format is `gofmt`. No need to ask.
 | --- | --- | --- |
 | 1 | **`mypy --strict`** ← recommended | Strictest, forces complete annotations |
 | 2 | pyright | Faster, and the same engine the IDE uses |
+
+**Which duplicate code check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **pylint, `duplicate-code` only** ← recommended | `pylint --disable=all --enable=duplicate-code`. Ruff has no duplicate check, so this is the one pylint rule worth adding |
+| 2 | jscpd | Works across languages, but needs Node.js on every machine that runs the gate |
+| 3 | Skip | Copied code goes unnoticed until review |
+
+**Which unused dependency check?**
+
+| # | Option | Why |
+| --- | --- | --- |
+| 1 | **deptry** ← recommended | `deptry .` fails on a dependency nobody imports (`DEP002`) and an import with no dependency (`DEP001`). Unused imports and variables are already ruff's job |
+| 2 | Skip | `pyproject.toml` keeps growing |
+
+### Existing code: start from a ceiling
+
+On a repo that already has code, run the chosen check once before writing it into `checks.sh`. If it fails, do not ask the person to clean everything first. Record today's number as a ceiling the gate enforces, and tell the person the ceiling only goes down.
+
+| Tool | Ceiling |
+| --- | --- |
+| jscpd | `--threshold <today's duplicated percentage>` |
+| knip | `--max-issues <today's count>` |
+| golangci-lint | `issues.new-from-rev` in `.golangci.yml`, or `--new-from-rev`, set to today's commit, so only new code is checked |
+| pylint, deptry | the current findings listed as ignores, each with a shortcut marker naming when to remove it |
+
+A new repo starts at zero: jscpd `--threshold 0`, knip with no `--max-issues`.
+
+**Two versions of one package** in the lockfile is not checked here. `pnpm dedupe --check` needs registry metadata, so it belongs in `.github/workflows/audit.yml` beside the audit, never in `checks.sh`.
 
 ---
 
