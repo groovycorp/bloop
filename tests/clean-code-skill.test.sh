@@ -27,8 +27,8 @@ has "$K" 'file and a line'
 grep -q '^description:.*comment-cleanser.*\[must\] or \[should\]' "$K" || fail "the description does not name both halves"
 
 # Only the migration note may still say clean-comment
-LEFT=$(grep -rn 'clean-comment' "$R" --exclude-dir=.git --exclude-dir=.bloop \
-  --exclude=PLAN-overhaul.md --exclude=clean-code-skill.test.sh 2>/dev/null \
+# Tracked files only: ignored local drafts are not part of the plugin.
+LEFT=$(git -C "$R" grep -n 'clean-comment' -- . ':!PLAN-overhaul.md' ':!tests/clean-code-skill.test.sh' 2>/dev/null \
   | grep -v 'Formerly `clean-comment`' || :)
 [ -z "$LEFT" ] || fail "clean-comment is still referenced: $LEFT"
 has "$R/agents/comment-cleanser.md" 'Called by clean-code.'
