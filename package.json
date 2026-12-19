@@ -1,0 +1,26 @@
+{
+  "name": "@groovycorp/bloop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sets up bloop, a six-box SDLC plugin for Claude Code, in one project: picks the mode and enables the plugin for that project only",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/groovycorp/bloop.git"
+  },
+  "bin": {
+    "bloop": "cli/bloop.mjs"
+  },
+  "files": [
+    "cli/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "sdlc",
+    "bloop"
+  ]
+}
