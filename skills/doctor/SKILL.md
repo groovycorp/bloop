@@ -14,8 +14,9 @@ description: Checks what this project and this machine need for bloop to work as
 1. **`bin/doctor` decides what is wrong.** Report what it found and nothing it did not. Never add a finding from a hunch
 2. **Change nothing without a yes**, one group at a time. Every fix reaches outside this skill's own scope: the user's Claude install, their git hooks, their `.gitignore`
 3. **Never edit `.bloop/config.json` or `ARCHITECTURE.md` here.** The first is a protected path, and the second needs an interview. Name the skill that owns the change
-4. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
-5. **Language**: talk to the user in the language the user writes in
+4. **Never run `bin/doctor --fix`.** It rewrites `.bloop/config.json` to the `mode` key, and the mode is a person's choice. Show what `--dry-run` prints, and the person runs `--fix`
+5. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
+6. **Language**: talk to the user in the language the user writes in
 
 ## Step 1 · Check
 
@@ -62,6 +63,8 @@ These you never run. Name who does it:
 
 | Finding | Who fixes it |
 | --- | --- |
+| `modeMigration`: the config sets the mode through `loop.trustLevel` or `loop.mode` | The person. Run `"$CLAUDE_PLUGIN_ROOT/bin/doctor" --dry-run`, show its diff in full, and say what the new mode answers, from `${CLAUDE_PLUGIN_ROOT}/references/modes.md`. When the old value was `trusted`, say plainly that `standard` merges `low` and `medium` risk on its own. Then give the person `bin/doctor --fix` to run, for example with `!` in this chat |
+| `mode` missing or not one of `lite`, `standard`, `strict` | The person sets it in `.bloop/config.json`, or `/bloop:guardrails` asks |
 | A config key renamed or missing | The user edits `.bloop/config.json`, or `/bloop:guardrails` rewrites that section |
 | `ARCHITECTURE.md` lacks a section | `/bloop:serve` or `/bloop:report` ask for it before they write. `/bloop:init` asks on a new project |
 | Issues without a `KIND` line | The user, or `/bloop:backlog` when it next touches them. An issue `fuzz-swarm`, `watch` or `debug` opened is `KIND: bug` |

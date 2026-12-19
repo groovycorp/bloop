@@ -102,7 +102,7 @@ EOF
 
 ## Older configs
 
-Before `mode`, two keys in `loop` did this job. `bin/mode` still reads them as below. Rewrite them to the top-level key.
+Before `mode`, two keys in `loop` did this job. `bin/mode` still reads them as below. `bin/doctor` reports them, `bin/doctor --dry-run` shows the rewrite as a diff and writes nothing, and `bin/doctor --fix` rewrites them to the top-level key with every other key kept. A person runs `--fix`, because the mode is a person's choice.
 
 | Older config | Reads as |
 | --- | --- |

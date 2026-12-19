@@ -104,7 +104,7 @@ bin/status                       what the system can do right now: each requirem
 bin/docs                         fills the managed blocks of the product docs from bin/status, --check finds stale ones
 bin/serve                        prepares and runs the /bloop:serve site on 127.0.0.1: docs, kanban, issue pages and Q&A
 bin/fuzz-due                     says whether fuzz-swarm should run now, by the triggers in fuzz.autoRun, and on what
-bin/doctor                       checks the plugin version, tools, config, ARCHITECTURE.md, .gitignore, issues and docs. Reads only. --upstream drafts GitHub issues from .bloop/upstream/, never posts
+bin/doctor                       checks the plugin version, tools, config, ARCHITECTURE.md, .gitignore, issues and docs. Reads only. --upstream drafts GitHub issues from .bloop/upstream/, never posts. --dry-run shows, and --fix applies, the rewrite of an older config to the mode key
 bin/rule-check                   proves a project rule: its bad example fails the check, its good one passes. --agents lists rules in AGENTS.md
 bin/metrics                      DORA and our own numbers, read from the issue folders
 bin/managed                      says which bloop:managed blocks a person changed since bloop wrote them, so guardrails never replaces them in silence
