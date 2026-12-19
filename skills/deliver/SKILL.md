@@ -81,7 +81,7 @@ The four conditions of `standard`:
 
 **In `standard` and `strict`, `RISK: high` is refused whatever the config says.** It is a floor, not a setting. Only `lite` merges it, with a notice.
 
-**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from a run started as `lite` on a project of another mode: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
+**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from a run started as `lite` on a project of another mode: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
 
 `"$CLAUDE_PLUGIN_ROOT/bin/trust"` is advice about the mode, never a condition here.
 
@@ -98,10 +98,22 @@ The push is housekeeping and the merge is a decision, so they are separate calls
 **This push is not a question**, in any mode: it just happens, as `## Git housekeeping is never a question` in `references/modes.md` says. Say in the report which branch, how many commits, and, when `deliver.sync` is `rebase`, that the push rewrote the branch and detached any open review comments from their commits. If the PR had unresolved comments, name them in the report.
 
 ```bash
-"$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge
+"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>
 ```
 
-When step 2 says this merges without asking, run it and report. Otherwise do not run it yourself, and do not ask for a yes in chat: the session's permission check refuses `--merge` after a chat yes anyway. Name the condition that failed in one sentence, then tell the person to type `/bloop:sign <issue-id> merge`. That signs `decision.md` and runs the merge with their permission. Stop there.
+**Write it exactly like this**, `--merge` before the id. The allow rule below matches that text and no other.
+
+When step 2 says this merges without asking, run it and report. Otherwise name the condition that failed in one sentence, and look in the project's `.claude/settings.json` for this string in `permissions.allow`, which `guardrails` adds only after a person said yes to it:
+
+```
+Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
+```
+
+| What you find | What to do |
+| --- | --- |
+| The rule is there, `decision.md` says `APPROVE`, and a person is in this session | Ask them whether to merge. On a yes in this session, run the command above, and write their words and their name in the merge row of `## The run`. On a no, stop |
+| `decision.md` says `ESCALATE` | Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. `bin/ship` refuses an unsigned escalation, chat yes or not. Stop there |
+| No rule, or nobody to ask, as in a `/bloop:auto --next` run | Do not ask for a yes in chat: without the rule the session's permission check can refuse `--merge` after one. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge with their permission. Stop there |
 
 When `signatures.md` already has a `merged` line from `/bloop:sign`, the merge happened. Do not run `--merge` again. Read the merge commit from the base branch, set the three lines below, and go on to step 4.
 

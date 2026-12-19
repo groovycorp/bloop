@@ -1,5 +1,10 @@
 {
-  "_comment": "guardrails writes this file from the req 12 interview. This is code that runs on the machine of everyone who clones this repo. It must never fetch anything from the network.",
+  "_comment": "guardrails writes this file from the req 12 interview. This is code that runs on the machine of everyone who clones this repo. It must never fetch anything from the network. The permissions block goes in only when the person answers yes to the merge question of req 12, never otherwise.",
+  "permissions": {
+    "allow": [
+      "Bash(\"$CLAUDE_PLUGIN_ROOT/bin/ship\" --merge *)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

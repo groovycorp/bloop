@@ -125,6 +125,8 @@ Number them in order. An ADR is never edited after it is accepted: a later decis
 
 Call the `contract` skill, then `guardrails`. Do not ask whether to continue, because all three are the same box. But tell the user which step you are moving to.
 
+`guardrails` writes the project's `.claude/settings.json`, and in req 12 it asks the person whether a yes in chat may run bloop's merge, which adds one allow rule. That question is the person's to answer. Never answer it for them, and never write the rule yourself.
+
 ## Step 6 · Run one issue through, end to end
 
 **`checks.sh` passing proves the gate works. It does not prove the loop works.** Before this box closes, take one small issue the whole way and watch it land.

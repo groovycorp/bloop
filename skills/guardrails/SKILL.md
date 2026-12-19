@@ -342,12 +342,19 @@ Anything unfinished on main sits behind a feature flag. Every flag in `flags.jso
 
 ### req 12 · Claude hooks
 
-This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks.
+This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks. `${CLAUDE_PLUGIN_ROOT}/templates/claude-settings.json` shows the whole file. Its `permissions` block goes in only after a yes to the merge question below. Merge into a file that already exists, keeping every key it has.
 
 * `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`. Copy `${CLAUDE_PLUGIN_ROOT}/templates/hooks/protect-paths.sh` to `.claude/hooks/protect-paths.sh` and set the protected paths in its `bloop:managed protect-paths` block. It passes a write a person granted with `/bloop:sign <issue-id> write <path>`, and never passes a write to `.bloop/grants.tsv` or a `signatures.md`. Add `.bloop/grants.tsv` to `.gitignore`: a grant is short-lived and belongs to one machine
 * `PostToolUse` regenerates types when `openapi.yaml` changes, on by default. Formatting the file just edited is off by default, because formatting every time can overwrite what the agent did
 * `SessionStart` injects the project's rules and a summary of `ARCHITECTURE.md`
 * `Stop` **must never be set here.** The plugin owns it. Setting it twice runs the gate twice
+* `permissions.allow` holds bloop's merge rule **only when the person says yes to it**. Ask the merge question in `references/menus.md` under req 12, as a question the person answers. No mode answers it, and an earlier yes to anything else is not a yes to this. On a yes, add exactly this string to `permissions.allow`, keeping every rule already there:
+
+  ```
+  Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
+  ```
+
+  It is written the way `deliver` writes the merge, `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>`, because Claude Code matches a Bash rule against the command text as written: everything before the `*` must match exactly, and the `*` stands in for the issue id. A rule that starts with a `*` would be dropped in auto mode, which is where a chat yes needs it most. On a no, or no answer, leave `permissions` out of the file, or as it was. Never write the rule without that yes, and never write it into the person's own `~/.claude/settings.json`
 
 Warn the user in one sentence that `.claude/settings.json` is code that runs on the machine of everyone who clones this repo, so what goes in has to be readable and must never fetch anything from the network.
 

@@ -333,6 +333,19 @@ The shape is `<type>/<issue-id>`, such as `feat/2026-11-24-bulk-order`.
 
 The default protected paths are `openapi.yaml` · `**/migrations/**` · `**/*.gen.*` · `.bloop/config.json`
 
+Then one more question, on its own, which no mode answers:
+
+**May a person's yes in chat run bloop's merge?** A merge that waits for a person, such as `RISK: high` in `standard` or any merge in `strict`, is otherwise run only by typing `/bloop:sign <issue-id> merge`, because the session's permission check can refuse `--merge` after a yes in chat. Yes adds one allow rule to `permissions.allow` in this project's `.claude/settings.json`:
+
+```
+Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
+```
+
+| # | Option | What happens |
+| --- | --- | --- |
+| 1 | Yes, add the rule ← recommended | A yes in chat lets `deliver` run the merge. The merge still refuses unless the branch is synced and the gate is green, and an escalation still needs `/bloop:sign <issue-id> merge` |
+| 2 | No | Every merge that waits for a person is typed as `/bloop:sign <issue-id> merge` |
+
 ---
 
 ## req 13 · git hooks
