@@ -310,23 +310,19 @@ async function init(args) {
   if (current.from === 'loop.trustLevel' || current.from === 'loop.mode') {
     lines.push(`${CONFIG} still has ${current.from} "${current.was}". The top-level "mode" wins now, and bin/doctor --fix takes the old key out.`, '');
   }
-  lines.push('Nothing outside this folder was written. ~/.claude was not touched.', '', ...nextSteps(root));
+  lines.push('Nothing outside this folder was written. ~/.claude was not touched.', '', ...nextSteps());
   process.stdout.write(lines.join('\n') + '\n');
   return 0;
 }
 
-function nextSteps(root) {
-  const found = installFor(root, installs());
-  const steps = ['Commit .claude/settings.json, .bloop/config.json and .gitignore, so everyone who clones gets the same setup'];
-  if (found) {
-    steps.push(`Open Claude Code here and run /bloop:init. bloop is already installed at ${found.scope} scope on this machine`);
-  } else {
-    steps.push(
-      'Open Claude Code here and trust the folder. Claude Code then adds the bloop marketplace named in .claude/settings.json',
-      `In a terminal here, install the plugin for this project, then run /reload-plugins in the session:\n       claude plugin install ${PLUGIN_ID} --scope project\n     Everyone who clones runs this once`,
-      'Run /bloop:init',
-    );
-  }
+// init never runs claude: even a read can write claude's own files under ~/.claude
+function nextSteps() {
+  const steps = [
+    'Commit .claude/settings.json, .bloop/config.json and .gitignore, so everyone who clones gets the same setup',
+    'Open Claude Code here and trust the folder. Claude Code then adds the bloop marketplace named in .claude/settings.json',
+    `In a terminal here, install the plugin for this project, then run /reload-plugins in the session:\n       claude plugin install ${PLUGIN_ID} --scope project\n     Everyone who clones runs this once. ${NPX} doctor says whether this machine has it already`,
+    'Run /bloop:init',
+  ];
   return ['Next', ...steps.map((s, i) => `  ${i + 1}. ${s}`)];
 }
 

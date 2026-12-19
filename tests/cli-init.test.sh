@@ -1,7 +1,7 @@
 # npx @groovycorp/bloop init sets bloop up for one project. In an empty repo it
 # writes .claude/settings.json, .bloop/config.json and .gitignore. In a repo
 # that has them already it adds bloop's keys and leaves every other byte
-# alone. It never writes outside the project, never installs anything, and
+# alone. It never writes outside the project, never runs claude, and
 # never picks the mode for a person.
 . "$(dirname "$0")/lib.sh"
 
@@ -19,7 +19,7 @@ for l in .worktrees/ .bloop/board/ .bloop/serve/ .bloop/grants.tsv; do grep -qxF
 has "$WORK/out" '/bloop:init'
 has "$WORK/out" "claude plugin install bloop@bloop --scope project"
 [ -z "$(find "$WORK/home" -type f)" ] || fail "init wrote under HOME: $(find "$WORK/home" -type f)"
-grep -v '^plugin list --json$' "$WORK/claude.log" && fail 'init ran claude for something other than reading the plugin list'
+[ ! -e "$WORK/claude.log" ] || fail "init ran claude: $(cat "$WORK/claude.log")"
 
 # Running it again changes nothing
 cp .claude/settings.json "$WORK/s1"; cp .bloop/config.json "$WORK/c1"; cp .gitignore "$WORK/g1"
@@ -125,11 +125,4 @@ bloop init --mode lite > "$WORK/out" 2>&1; code=$?
 [ "$code" = 1 ] || fail "init on broken settings exited $code"
 [ "$(cat .claude/settings.json)" = '{ "permissions": ' ] || fail 'init changed a broken settings file'
 [ ! -e .bloop ] || fail 'init wrote the config though settings were broken'
-
-# --- an install already on this machine -------------------------------------------------
-repo
-printf '[{"id":"bloop@bloop","scope":"project","projectPath":"%s","installPath":"/x"}]\n' "$WORK/repo" > "$WORK/installs.json"
-bloop init --mode standard > "$WORK/out" || fail 'init with an install exited non-zero'
-has "$WORK/out" 'already installed at project scope'
-lacks "$WORK/out" 'claude plugin install'
 exit 0
