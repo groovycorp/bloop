@@ -2,8 +2,8 @@
 # bloop · bin/ship
 #
 # Box 6 Deliver's one lever: catch the branch up with the base, re-run the gate,
-# and merge. Split into steps on purpose, because each one after the first
-# reaches outside this machine and needs the user's word first.
+# and merge. Split into steps on purpose: the push is housekeeping that runs
+# without asking in every mode, and the merge is a decision the skill makes.
 #
 #   bin/ship <issue-id>             record the issue folder onto the branch, sync onto
 #                                   the base, re-run the gate, report. Local only

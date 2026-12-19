@@ -7,8 +7,8 @@ One row per skill run, oldest first. `before` and `after` come from `bin/job`, n
 | # | when | box | skill | before | after | result |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-11-25T10:00Z | 2 | debug | no-intake | no-intake | debug.md at ROOT-CAUSE, check red |
-| 2 | 2026-11-25T10:20Z | 2 | restate | no-intake | awaiting-plan | a person confirmed restate.md |
-| 3 | 2026-11-25T10:35Z | 3 | plan | awaiting-plan | planned | RISK low, plan approved itself |
+| 2 | 2026-11-25T10:20Z | 2 | restate | no-intake | awaiting-plan | restate.md written, signed later with the brief |
+| 3 | 2026-11-25T10:35Z | 3 | plan | awaiting-plan | awaiting-go | brief.md written, waits for /bloop:sign go |
 | 4 | 2026-11-25T11:30Z | 4 | build | planned | built | 2 slices green, pushed, draft PR open |
 | 5 | 2026-11-25T11:50Z | 5 | review | built | approved | APPROVE, PR marked ready |
 | 6 | 2026-11-25T12:00Z | 6 | deliver | approved | delivering | synced, gate green, pushed |
@@ -19,9 +19,7 @@ Every question the mode answered instead of a person, with why, so nothing it de
 
 | when | mode | skill | question | answer | why |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-25T11:30Z | standard | build | Push the branch and open a draft PR? | yes | Routine in `standard` |
-| 2026-11-25T11:50Z | standard | review | Mark the PR ready? | yes | Routine in `standard` |
-| 2026-11-25T12:00Z | standard | deliver | Push the synced branch? | yes | Routine in `standard` |
+| 2026-11-25T11:10Z | standard | build | Which test runner for the new e2e check? | playwright | The option marked `← recommended` |
 
 ## Notices
 

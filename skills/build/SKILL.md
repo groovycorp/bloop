@@ -16,7 +16,7 @@ Box 4 Build. You are the driver. You loop over slices until there are none left.
 3. **One slice, one commit.** The commit message names the slice and the check
 4. **Before writing code, read `${CLAUDE_PLUGIN_ROOT}/references/code-rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/clean-code.md` in full.** Those two are the whole standard. `code-rules.md` says how small the change is, and `clean-code.md` says what every error, call and log line in it must hold to
 5. **Read `companions.build` in `.bloop/config.json`.** Each row names a skill, when it applies and why. They are extra depth on top of `code-rules.md` and `clean-code.md`, used before or after you write a slice, **never in place of it**. A skill the session does not have gets reported and skipped, and never blocks
-6. **Never push or open a PR without asking.** Those go outside this machine. The user confirms first. **In mode `lite` or `standard`, `/bloop:auto` may answer this for the person.** Its answer arrives as `mode <mode> answers: <answer>`. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what each mode answers and how the answer is recorded. In `strict` the person confirms. Nobody else may
+6. **Pushing the branch and opening the draft PR are not questions.** In every mode they just happen once the slices are done, and the report says they did, as `## Git housekeeping is never a question` in `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. They touch only the issue's own branch, never the base
 7. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 8. **Language**: talk to the user in the language the user writes in. Everything written to disk, including commit messages, is English
 
@@ -110,8 +110,8 @@ A finding the gate could never have caught, such as a product decision, still ge
 2. Have `evidence-pack` tick `## Acceptance criteria`
 3. Write `## Notes for reviewers`: what deserves a closer look · decisions made along the way · `MUST KILL` flags left unresolved
 4. Set `STATUS: READY`
-5. **Ask the user before pushing.** Show which branch and how many commits, then wait
-6. On a yes, run `"$CLAUDE_PLUGIN_ROOT/bin/record" <issue-id>` so the branch carries the issue folder, then push and open a **draft** PR
+5. Run `"$CLAUDE_PLUGIN_ROOT/bin/record" <issue-id>` so the branch carries the issue folder
+6. Push the branch and open a **draft** PR. Both just happen, in every mode. Say which branch and how many commits in the report
 
 ### The PR
 

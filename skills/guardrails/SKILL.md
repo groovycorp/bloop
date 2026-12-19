@@ -226,7 +226,7 @@ What box 6 Deliver may do on its own, and what it must always ask about.
 
 **`autoMerge` for `high` is refused whatever the config says.** In `standard` and `strict` a high-risk change always waits for a person. That is a floor, not a setting, so there is no menu option that turns it off. Only `lite` merges it, with a notice, because a person chose `lite`.
 
-`sync: rebase` means a force-push to the issue's own branch. Say this out loud when writing the section: **the base branch is never force-pushed**, and a branch with open review comments is asked about first, because the push detaches those comments from their commits.
+`sync: rebase` means a force-push to the issue's own branch. Say this out loud when writing the section: **the base branch is never force-pushed**, and the push after a sync happens without asking in every mode. `deliver` names any open review comments in its report, because that push detaches them from their commits.
 
 **`deployCommand` and `rollbackCommand` are never run without the user saying so in that session**, in any `mode`. They go outside this machine and they are hard to undo. The config records the command so nobody has to remember it. It does not grant permission to run it.
 
@@ -270,8 +270,10 @@ The mode, then the numbers the whole plugin reads, so nobody hardcodes them.
 | Mode | What it allows |
 | --- | --- |
 | `lite` | No approvals. bloop builds, reviews, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops |
-| `standard` | A person signs the restate and the plan of each issue. `/bloop:auto` answers the routine git questions: push, draft PR, mark ready, push after sync. A merge happens on its own when every condition in `deliver` holds and `RISK` is `low` or `medium`. `RISK: high` or an escalation waits for `/bloop:sign <id> merge` |
-| `strict` | Every question waits for a person, the merge included |
+| `standard` | A person signs one brief per issue with `/bloop:sign <id> go`: the restate, the plan and the protected paths it writes. A merge happens on its own when every condition in `deliver` holds and `RISK` is `low` or `medium`. `RISK: high` or an escalation waits for `/bloop:sign <id> merge` |
+| `strict` | A person signs the restate, every plan, each protected path and every merge |
+
+In every mode, pushing the issue's branch, opening the draft PR, marking it ready and pushing after a sync just happen. None of them is a question.
 
 `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists exactly which questions each mode answers, which none ever does, and how each answer is recorded.
 

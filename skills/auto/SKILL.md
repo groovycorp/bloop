@@ -90,6 +90,8 @@ When a skill needs a person, wherever it runs, first look the question up:
 | `lite` or `standard`, and the table in `references/modes.md` answers it | `references/modes.md` | Answer as the table says: yes, or the recommended option. Pass `mode <mode> answers: <the answer>` back to the skill, and add a row to `## Answered by mode` in `auto.md`, with why. In `lite`, a notice goes in `## Notices` when the table says so |
 | `strict`, or a question the table leaves to a person | | Ask, as below |
 
+Pushing the branch, opening the draft PR, marking it ready and pushing after a sync are never questions, in any mode. The skills do them without asking. When a skill asks one anyway, answer `yes` yourself and say in the report that the skill asked, so the skill can be fixed.
+
 Asking depends on how the run started:
 
 | Run | What to do |

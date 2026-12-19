@@ -88,13 +88,13 @@ Write the answers into `## Why this merged without asking`. On a no, that headin
 
 ## Step 3 · Push, then merge
 
-Both reach outside this machine, so both are separate calls.
+The push is housekeeping and the merge is a decision, so they are separate calls.
 
 ```bash
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --push
 ```
 
-**Ask before this one**, unless `/bloop:auto` passes you `mode <mode> answers: yes`, which `lite` and `standard` give, as `references/modes.md` says. Say which branch, how many commits, and, when `deliver.sync` is `rebase`, that the push rewrites the branch and detaches any open review comments from their commits. If the PR has unresolved comments, say so plainly and let the user decide.
+**This push is not a question**, in any mode: it just happens, as `## Git housekeeping is never a question` in `references/modes.md` says. Say in the report which branch, how many commits, and, when `deliver.sync` is `rebase`, that the push rewrote the branch and detached any open review comments from their commits. If the PR had unresolved comments, name them in the report.
 
 ```bash
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge

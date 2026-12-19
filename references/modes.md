@@ -30,6 +30,10 @@ A mode decides who says yes. It never decides what counts as working. In every m
 * **Every answer is recorded** with who or what gave it, as `## Record every answer` says
 * **Only a person changes `mode`**
 
+## Git housekeeping is never a question
+
+In every mode, `strict` included, these just happen, and the report says they did: push the issue's branch, open the draft PR, mark the PR ready once the review approves, and push the branch again after `deliver` syncs it, even when that push rewrites it. None of them changes the base branch, and none of them needs anyone's yes. The merge is not housekeeping: the table below says who answers it.
+
 ## What each mode answers
 
 Only `/bloop:auto` answers on the mode's behalf. A person running a skill by hand is asked as usual, in every mode. "A person" below means `/bloop:auto` asks, in chat for one issue and with `bin/qa ask` in a `--next` run.
@@ -40,9 +44,6 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | Approve this plan? | yes | A person, once, on `brief.md`, with `/bloop:sign <id> go` | A person, for every plan whatever its `RISK` |
 | A starred product decision in `## Assumptions` | Asked before the work starts. Mid-run, ask with `bin/qa ask` | A person, under `## Decisions for you` in the brief | A person |
 | `NEEDS-INFO`, or any question asking for information | Ask with `bin/qa ask`, written as `references/questions.md` says | A person | A person |
-| Push the branch and open the draft PR | yes | yes | A person |
-| Mark the PR ready | yes | yes | A person |
-| Push the synced branch, even when the push rewrites it | yes | yes | A person |
 | A menu with `← recommended` | The recommended option | The recommended option | A person |
 | A menu with no recommendation | Ask with `bin/qa ask` | A person | A person |
 | Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the approver pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge` |
@@ -81,7 +82,7 @@ Every answer a mode gives gets a row in `## Answered by mode` in the issue's `au
 
 | when | mode | skill | question | answer | why |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-08T10:20Z | standard | build | Push the branch and open a draft PR? | yes | Routine in `standard` |
+| 2026-12-08T10:20Z | standard | build | Which test runner for the new e2e check? | playwright | The option marked `← recommended` |
 
 ## Notices
 
