@@ -34,6 +34,14 @@ bloop_todo typecheck
 step "boundary"
 bloop_todo boundary
 
+# Both hygiene steps run offline: the tool is a dev dependency or on PATH,
+# never fetched by npx at gate time. Delete a step the person skipped.
+step "duplicate code"
+bloop_todo duplicates
+
+step "unused code and dependencies"
+bloop_todo unused
+
 step "unit"
 bloop_todo unit
 

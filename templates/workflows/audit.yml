@@ -19,3 +19,6 @@ jobs:
         with:
           node-version: 22
       - run: npx pnpm audit --audit-level high
+      # Two versions of one package in the lockfile. Needs registry metadata, so it
+      # lives here and not in checks.sh. pnpm only: drop it for another manager.
+      - run: npx pnpm dedupe --check
