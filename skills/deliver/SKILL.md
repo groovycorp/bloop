@@ -66,7 +66,7 @@ The project's mode decides, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`. `
 
 | Mode | Merges without asking when |
 | --- | --- |
-| `strict` | Never. Every merge waits for a person |
+| `strict` | Never. Every merge waits for a person, who types `/bloop:sign <issue-id> merge`. `bin/ship` refuses an unsigned `decision.md` in `strict`, chat yes or not |
 | `standard` | All four conditions below hold |
 | `lite` | The gate passed after the sync, and box 5 Review's lenses passed: `reviewer-code`, and `reviewer-security` when `SURFACES` names security. No approver. Nothing else |
 
@@ -111,7 +111,8 @@ Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
 
 | What you find | What to do |
 | --- | --- |
-| The rule is there, `decision.md` says `APPROVE`, and a person is in this session | Ask them whether to merge. On a yes in this session, run the command above, and write their words and their name in the merge row of `## The run`. On a no, stop |
+| The mode is `strict` | Do not ask for a yes in chat. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. Stop there |
+| The mode is `standard`, the rule is there, `decision.md` says `APPROVE`, and a person is in this session | Ask them whether to merge. On a yes in this session, run the command above, and write their words and their name in the merge row of `## The run`. On a no, stop |
 | `decision.md` says `ESCALATE` | Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. `bin/ship` refuses an unsigned escalation, chat yes or not. Stop there |
 | No rule, or nobody to ask, as in a `/bloop:auto --all` run | Do not ask for a yes in chat: without the rule the session's permission check can refuse `--merge` after one. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge with their permission. Stop there |
 

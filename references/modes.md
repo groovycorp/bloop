@@ -45,15 +45,15 @@ Only `/bloop:auto` answers on the mode's behalf. A person running a skill by han
 | `NEEDS-INFO`, or any question asking for information | Ask with `bin/qa ask`, written as `references/questions.md` says | A person | A person |
 | A menu with `← recommended` | The recommended option | The recommended option | A person |
 | A menu with no recommendation | Ask with `bin/qa ask` | A person | A person |
-| Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the lenses pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge`, or a yes in chat where the project allows bloop's merge command |
-| Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge`, or a yes in chat where the project allows bloop's merge command | A person, the same way |
+| Merge, `RISK: low` or `medium` | yes, when the gate after the sync and the lenses pass | yes, when every condition in `deliver` holds | A person, with `/bloop:sign <id> merge`. Never a yes in chat |
+| Merge, `RISK: high` | yes, the same, with a notice | A person, with `/bloop:sign <id> merge`, or a yes in chat where the project allows bloop's merge command | A person, with `/bloop:sign <id> merge`. Never a yes in chat |
 | The approver says `ESCALATE` | No approver runs in `lite`. A `decision.md` from before the project moved to `lite`: write a notice, then merge | A person | A person |
 | A protected path has to change | Grant it with `bin/sign --as lite`, write a notice | Granted by the brief's signature when `## Protected paths to be written` lists it. Any other path: a person, with `/bloop:sign <id> write <path>` | A person, for each path, with `/bloop:sign <id> write <path>` |
 | `STATUS: BLOCKED` for another reason | Ask with `bin/qa ask` | A person | A person |
 | Deploy, rollback, credentials, permissions | A person | A person | A person |
 | Change `mode` | A person | A person | A person |
 
-A project allows bloop's merge command only when a person said yes to the merge question of `guardrails` req 12, which adds `Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)` to `permissions.allow` in `.claude/settings.json`. An escalation always needs `/bloop:sign <id> merge`, because the signature in `decision.md` is what `bin/ship` checks.
+A project allows bloop's merge command only when a person said yes to the merge question of `guardrails` req 12, which adds `Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)` to `permissions.allow` in `.claude/settings.json`. The rule works in `standard` only. In `strict`, and for an escalation in any mode, the merge needs `/bloop:sign <id> merge`, because the signature in `decision.md` is what `bin/ship` checks.
 
 ## The brief, in `standard`
 

@@ -59,7 +59,13 @@ header() { sed -n "s/^$2:[[:space:]]*//p" "$1" 2>/dev/null | head -1; }
 FIRST=$(head -1 "$DIR/decision.md" 2>/dev/null)
 SIGNED=$(header "$DIR/decision.md" APPROVED-BY)
 case "$FIRST" in
-  APPROVE) : ;;
+  APPROVE)
+    # strict never merges on a chat yes: every merge carries a signature
+    if [ "$("$HERE/mode" --name)" = strict ] && { [ -z "$SIGNED" ] || [ "$SIGNED" = none ]; }; then
+      printf 'bloop: mode strict, and nobody has signed decision.md\n' >&2
+      printf 'a person signs it with /bloop:sign %s merge. This script never does\n' "$ISSUE" >&2
+      exit 1
+    fi ;;
   ESCALATE)
     [ -n "$SIGNED" ] && [ "$SIGNED" != none ] || {
       printf 'bloop: decision.md says ESCALATE and nobody has signed it\n' >&2
