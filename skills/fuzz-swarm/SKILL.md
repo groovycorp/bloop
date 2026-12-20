@@ -1,6 +1,6 @@
 ---
 name: fuzz-swarm
-description: Sends one worker per attack angle at code that already merged, in parallel, keeps only breaks that reproduce, and opens an issue for each. Never edits code. Use for fuzzing, race hunting, stress testing, or when the user says fuzz, swarm, find what breaks.
+description: Fuzzes merged code with parallel workers and opens an issue per break that reproduces. Use for fuzz, stress test, find what breaks.
 ---
 
 # fuzz-swarm
@@ -9,7 +9,7 @@ description: Sends one worker per attack angle at code that already merged, in p
 
 It is a **swarm**, not a loop: several workers run at once, each attacking the same target from a different angle, and the findings merge into one report. A worker that cannot prove its finding by running something has found nothing.
 
-Below `loop.trustLevel` of `autonomous` it does one thing: **opens issues**. Nothing else.
+In mode `strict` it does one thing: **opens issues**. Nothing else.
 
 **Output** `.bloop/fuzz/<YYYY-MM-DD>-<target>.md`, plus one issue per finding
 
@@ -18,7 +18,7 @@ Below `loop.trustLevel` of `autonomous` it does one thing: **opens issues**. Not
 1. **Never edit code.** You find things. The loop fixes them
 2. **Never open a pull request.** Open an issue with `/bloop:backlog` and let the work flow through boxes 2 to 5 like anything else. Jumping straight to a PR skips every gate this plugin exists to hold
 3. **Only what runs on this machine.** Never fuzz production, a shared environment, or anybody else's system
-4. **Never exceed `loop.concurrency`.** The default is 2
+4. **Never exceed `concurrency` from `"$CLAUDE_PLUGIN_ROOT/bin/mode"`.** It is `loop.concurrency` when set, otherwise the mode's default: 1 in `lite`, 2 in `standard` and `strict`
 5. **A finding without a reproducible input is not a finding.** Drop it
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
@@ -58,7 +58,7 @@ Without a `fuzz` section, say so and ask before running with defaults. **A run n
 | key | Starts a run | Off |
 | --- | --- | --- |
 | `afterMerge` | after `deliver` merges an issue whose `RISK` is in the list, aimed at what that issue touched | `[]` |
-| `afterAutoNext` | at the end of a `/bloop:auto --next` run, aimed at what that run merged | `false` |
+| `afterAutoNext` | at the end of a `/bloop:auto --all` run, aimed at what that run merged. The key keeps its older name | `false` |
 | `everyMerges` | once this many issues have merged since the last run, aimed at all of them | `0` |
 | `schedule` | on a cron, such as `0 22 * * 5` for Friday nights, aimed at what merged since the last run | `null` |
 
@@ -136,15 +136,16 @@ The issue body carries the dimension, the input, the command and the result. `re
 
 The command is already a feedback loop that goes red, so `/bloop:debug <issue-id>` can start from it when the cause is not obvious from the input.
 
-## At higher trust levels
+## By mode
 
-| `loop.trustLevel` | What changes |
+`mode` in `.bloop/config.json`, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`.
+
+| `mode` | What changes |
 | --- | --- |
-| `supervised` | Open issues. Nothing else. This is the default |
-| `trusted` | Same. Fuzzing does not move work through the boxes |
-| `autonomous` | Hands each issue it opened to `/bloop:auto`, one at a time, so it goes through boxes 2 to 6 at that level. Merges follow `deliver`'s conditions, and anything that cannot be undone still waits for a person |
+| `strict` | Open issues. Nothing else. This is the default |
+| `standard` · `lite` | Hands each issue it opened to `/bloop:auto`, one at a time, so it goes through boxes 2 to 6 in that mode. Merges follow `deliver`'s conditions, and anything that cannot be undone still waits for a person |
 
-**Even at `autonomous` it never skips a box.** The levels change who waits for whom, never which gates run.
+**In no mode does it skip a box.** A mode changes who waits for whom, never which gates run.
 
 ## Done when
 

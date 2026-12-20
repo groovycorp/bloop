@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Opens box 6 Deliver of bloop. Catches the branch up with the base, re-runs the gate, decides whether the merge may happen without asking, merges, and hands off to the deploy. Never deploys on its own. Use when an issue is approved and ready to land, or when the user says ship it, merge it, deliver.
+description: Box 6 Deliver. Syncs with the base, re-gates, merges when the mode allows, hands off the deploy. Use for ship it, merge it, deliver.
 ---
 
 # deliver
@@ -13,9 +13,9 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 
 1. **The gate runs again after the sync, never before it.** The base moved while review was happening. A gate that passed on the old base proves nothing about the new one
 2. **Never force-push the base branch.** A rebase force-pushes the issue's own branch and nothing else
-3. **Never deploy or roll back without the user saying so in this session.** Not at any `trustLevel`. `deliver.deployCommand` records the command. It does not grant permission
-4. **Never write `APPROVED-BY` and never raise `loop.trustLevel`.** Those are a human's signature, the same rule as `CONFIRMED`. A person writes `APPROVED-BY` by typing `/bloop:sign <issue-id> merge`
-5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`
+3. **Never deploy or roll back without the user saying so in this session.** Not in any `mode`. `deliver.deployCommand` records the command. It does not grant permission
+4. **Never write `APPROVED-BY` and never change `mode`.** Those are a person's, the same rule as `CONFIRMED`. A person writes `APPROVED-BY` by typing `/bloop:sign <issue-id> merge`. The one exception is `bin/sign --as lite`, below
+5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. `bin/record` copies the folder onto the issue's branch, and `bin/ship` runs it before every push and merge, so the PR carries its own record. Never copy or commit the folder by hand.
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
 
@@ -36,7 +36,8 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 | What you find | What to do |
 | --- | --- |
 | `state` is not `approved` | Box 5 Review is unfinished. Say what is missing, then stop |
-| `state` is `escalated` | A human has to sign `decision.md`. Say so, then stop. **Never sign it** |
+| `approved` with no `decision.md` | Mode `lite`, where the lenses passing is the decision and no approver runs. Carry on |
+| `state` is `escalated` | A human has to sign `decision.md`. Say so, then stop. **Never sign it**. The one exception is mode `lite`, when `/bloop:auto` passes `mode lite answers: merge`: go on, and step 2 says how |
 | `deliver.md` already exists | Continue from its `STATUS`. Do not start the run over |
 
 ## Step 1 · Sync and re-gate
@@ -45,7 +46,7 @@ Box 6 Deliver, the first half. You take an approved issue from a green review to
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id>
 ```
 
-This is local only. It refuses a dirty worktree, catches the branch up with the base the way `deliver.sync` says, and runs `bin/gate --e2e` inside the worktree. Read its JSON, not its sentences.
+This is local only. It first records the issue folder onto the branch with `bin/record`, so the PR holds every file box 5 Review added. It refuses a dirty worktree, catches the branch up with the base the way `deliver.sync` says, and runs `bin/gate --e2e` inside the worktree. Read its JSON, not its sentences.
 
 | In the JSON | What it means |
 | --- | --- |
@@ -55,47 +56,69 @@ This is local only. It refuses a dirty worktree, catches the branch up with the 
 
 Copy `templates/deliver.md`, set `STATUS: GATED`, and fill the first two rows of `## The run` with what actually ran.
 
-**Before going further, copy `## Watch after deploy` out of `decision.md`** and write `## What a rollback would take`. Both belong here while there is still time to think. After a bad deploy nobody writes a careful list.
+**Before going further, copy `## Watch after deploy` out of `decision.md`** and write `## What a rollback would take`. In `lite` there is no `decision.md`: write `## Watch after deploy` yourself from `spec.md`'s `## Acceptance criteria` and what the lenses named. Both belong here while there is still time to think. After a bad deploy nobody writes a careful list.
 
 An empty rollback section means nobody knows how to undo this. Say that to the user in one sentence rather than leaving the heading blank.
 
 ## Step 2 · May this merge without asking?
 
-**All five, or a person merges it.**
+The project's mode decides, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` is the table.
+
+| Mode | Merges without asking when |
+| --- | --- |
+| `strict` | Never. Every merge waits for a person, who types `/bloop:sign <issue-id> merge`. `bin/ship` refuses an unsigned `decision.md` in `strict`, chat yes or not |
+| `standard` | All four conditions below hold |
+| `lite` | The gate passed after the sync, and box 5 Review's lenses passed: `reviewer-code`, and `reviewer-security` when `SURFACES` names security. No approver. Nothing else |
+
+The four conditions of `standard`:
 
 | Condition | Where you check it |
 | --- | --- |
-| `RISK` is a level `deliver.autoMerge` allows | `intake.md`, and the config |
+| `RISK` is `low` or `medium`, and a level `deliver.autoMerge` allows | `intake.md`, and the config |
 | The gate passed **after** the sync | the `gate` field from step 1 |
-| `bin/trust --for autonomous` exits 0 | run it, and quote its numbers |
-| Nothing in `## Context` touches a protected path | `spec.md`, against `.claude/settings.json` |
-| `loop.trustLevel` is `autonomous` | `.bloop/config.json`. Below it, every merge waits for a person. An old name counts as its new one, see `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` |
+| The approver decided `APPROVE`, not `ESCALATE` | `decision.md` |
+| Every protected path the change touches is listed under `## Protected paths to be written` in the brief a person signed with `go` | `spec.md` and `brief.md`, against the `bloop:managed protect-paths` block of `.claude/hooks/protect-paths.sh` |
 
-**`RISK: high` is refused whatever the config says.** It is a floor, not a setting.
+**In `standard` and `strict`, `RISK: high` is refused whatever the config says.** It is a floor, not a setting. Only `lite` merges it, with a notice.
 
-**A mode replaces this table.** When `/bloop:auto` passes `mode brainrod answers: merge` or `mode bypass answers: merge`, the only conditions are the gate after the sync and the approver's decision, as `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. Merge with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as <mode>`. In `brainrod`, `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode <mode>` under `## Why this merged without asking`.
+**In `lite`**, merge with `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>` when `/bloop:auto` passes `mode lite answers: merge`. With no `decision.md`, `bin/ship` asks `bin/job` whether the lenses passed and refuses otherwise. A `decision.md` that says `ESCALATE` comes only from before the project moved to `lite`: merge that one with `"$CLAUDE_PLUGIN_ROOT/bin/sign" <issue-id> merge --as lite`, which signs it for the mode. `RISK: high` and an escalation each get a notice in `auto.md`. Write `merged in mode lite` under `## Why this merged without asking`.
 
-Write the four answers into `## Why this merged without asking`. On a no, that heading comes out and the reason goes in the report instead.
+`"$CLAUDE_PLUGIN_ROOT/bin/trust"` is advice about the mode, never a condition here.
+
+Write the answers into `## Why this merged without asking`. On a no, that heading comes out and the reason goes in the report instead.
 
 ## Step 3 · Push, then merge
 
-Both reach outside this machine, so both are separate calls.
+The push is housekeeping and the merge is a decision, so they are separate calls.
 
 ```bash
 "$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --push
 ```
 
-**Ask before this one**, unless `/bloop:auto` passes you its trust level's answer as `references/trust-levels.md` allows. Say which branch, how many commits, and, when `deliver.sync` is `rebase`, that the push rewrites the branch and detaches any open review comments from their commits. If the PR has unresolved comments, say so plainly and let the user decide.
+**This push is not a question**, in any mode: it just happens, as `## Git housekeeping is never a question` in `references/modes.md` says. Say in the report which branch, how many commits, and, when `deliver.sync` is `rebase`, that the push rewrote the branch and detached any open review comments from their commits. If the PR had unresolved comments, name them in the report.
 
 ```bash
-"$CLAUDE_PLUGIN_ROOT/bin/ship" <issue-id> --merge
+"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>
 ```
 
-With all five conditions met, run it and report. Otherwise do not run it yourself, and do not ask for a yes in chat: the session's permission check refuses `--merge` after a chat yes anyway. Name the condition that failed in one sentence, then tell the person to type `/bloop:sign <issue-id> merge`. That signs `decision.md` and runs the merge with their permission. Stop there.
+**Write it exactly like this**, `--merge` before the id. The allow rule below matches that text and no other.
+
+When step 2 says this merges without asking, run it and report. Otherwise name the condition that failed in one sentence, and look in the project's `.claude/settings.json` for this string in `permissions.allow`, which `guardrails` adds only after a person said yes to it:
+
+```
+Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
+```
+
+| What you find | What to do |
+| --- | --- |
+| The mode is `strict` | Do not ask for a yes in chat. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. Stop there |
+| The mode is `standard`, the rule is there, `decision.md` says `APPROVE`, and a person is in this session | Ask them whether to merge. On a yes in this session, run the command above, and write their words and their name in the merge row of `## The run`. On a no, stop |
+| `decision.md` says `ESCALATE` | Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge. `bin/ship` refuses an unsigned escalation, chat yes or not. Stop there |
+| No rule, or nobody to ask, as in a `/bloop:auto --all` run | Do not ask for a yes in chat: without the rule the session's permission check can refuse `--merge` after one. Tell the person to type `/bloop:sign <issue-id> merge`, which signs `decision.md` and runs the merge with their permission. Stop there |
 
 When `signatures.md` already has a `merged` line from `/bloop:sign`, the merge happened. Do not run `--merge` again. Read the merge commit from the base branch, set the three lines below, and go on to step 4.
 
-It uses `gh pr merge` with `git.mergeStyle` when there is an origin and `gh` is installed, and merges locally with `--no-ff` otherwise. A local merge is a normal outcome on a project with no remote, not a fallback to apologise for.
+It uses `gh pr merge` with `git.mergeStyle` when there is an origin and `gh` is installed, and merges locally with `--no-ff` otherwise. Either way it then brings the base branch in the main checkout up to date with `bin/record --settle`: git refuses to pull over the untracked issue folder, so that script sets it aside and puts it back. `settled: false` in the JSON means the merge landed but the main checkout is behind. Say so, and give the person `bin/record <issue-id> --settle`. A local merge is a normal outcome on a project with no remote, not a fallback to apologise for.
 
 On success, set `STATUS: MERGED`, `MERGE: <short sha>` and `MERGED-AT: <YYYY-MM-DD>`.
 

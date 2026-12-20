@@ -1,6 +1,6 @@
 ---
 name: serve
-description: Opens bloop's local site for a project. Docs show what the product does and how to use it, Board shows every issue as a kanban whose cards open the issue so a person can read it and approve it, and Q&A shows the questions agents are waiting on, with diagrams, so a person can answer them in the browser. Refreshes docs/product/ first. Use when the user says serve, open the board, show the kanban, approve in the browser, answer the questions, Q&A, docs, product docs, or preview the docs.
+description: A local site with the product docs, a kanban to read and approve issues, and a Q&A page for waiting questions. Use for serve, open the board, answer questions.
 ---
 
 # serve
@@ -18,7 +18,7 @@ description: Opens bloop's local site for a project. Docs show what the product 
 | Issue | One issue's files, its open questions, and the signatures it waits on: confirm the scope, approve the plan, approve and merge. A person signs here, as `git config user.name`, or as a name they type when the project has none | `bin/job --dir`. A signature goes through `bin/sign`, the same as `/bloop:sign` |
 | Q&A | Every question an agent asked with `bin/qa ask`, its diagrams, its options and the recommended one. A person answers here | `bin/qa list`. An answer goes through `bin/qa answer` |
 
-An answer given on the Q&A page is that person's own words, and a signature given on an issue page is that person's own signature. The next `/bloop:auto`, `/bloop:autopilot` or `/bloop:brainrod` run carries it to the skill that asked.
+An answer given on the Q&A page is that person's own words, and a signature given on an issue page is that person's own signature. The next `/bloop:auto` run carries it to the skill that asked.
 
 ## Standing rules
 
@@ -68,7 +68,7 @@ When the project has an OpenAPI file, at `contract.openapi` in `.bloop/config.js
 | Signatures | `<n>` issues wait on a person's signature, each with its issue page address |
 
 **Not covered** a page that could not be written and why, or a command in the docs that could not run
-**Next** answer the open questions and sign what waits, then `/bloop:auto --next` or `/bloop:autopilot` to carry on
+**Next** answer the open questions and sign what waits, then `/bloop:auto --all` to carry on
 
 ## Done when
 

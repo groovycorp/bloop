@@ -1,21 +1,21 @@
 ---
 name: review
-description: Opens box 5 Review of bloop. Runs the reviewer lenses in parallel against the evidence, collects their verdicts, loops back to Build on changes, then has the approver decide. Use when a built change is ready for review, or when the user says review this, check the PR.
+description: Box 5 Review. Runs the reviewer lenses on the evidence, loops back on changes, then the approver decides. Use for review this, check the PR.
 ---
 
 # review
 
 Box 5 Review. You are the driver. **You do not review anything yourself.** You open the lenses, collect what they found, hold the rounds, and let the approver decide.
 
-**Output** `.bloop/issues/<id>/review/round-N/review-*.md` · `decision.md` at `APPROVE` · a PR that is no longer a draft
+**Output** `.bloop/issues/<id>/review/round-N/review-*.md` · `decision.md` at `APPROVE`, except in mode `lite`, which has no approver · a PR that is no longer a draft
 
 ## Standing rules
 
 1. **Never review yourself.** If you form an opinion about the code, it belongs to a lens, not to you
 2. **Never edit code.** Changes go back to box 4 Build as a new round
 3. **Never set `APPROVED-BY`.** That line is a human signature, written only by `/bloop:sign`
-4. **Never mark a PR ready without asking.** That goes outside this machine. **At `trusted` or `autonomous`, or in mode `brainrod` or `bypass`, `/bloop:auto` may answer this for the person.** A mode's answer arrives as `mode <mode> answers: <answer>`, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what it may answer. `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` says when, and how the answer is recorded. Nobody else may
-5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. Give every lens and the approver that absolute path in its brief
+4. **Marking the PR ready is not a question.** Once the review approves, it just happens, in every mode, and the report says it did, as `## Git housekeeping is never a question` in `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says
+5. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. `bin/record` copies the folder onto the issue's branch, and `bin/ship` runs it before every push and merge, so the PR carries its own record. Never copy or commit the folder by hand.. Give every lens and the approver that absolute path in its brief
 6. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 7. **Language**: talk to the user in the language the user writes in. Everything written to disk is English
 
@@ -58,6 +58,8 @@ The gate has to be green on the PR before any lens starts.
 
 `reviewer-code` runs every time.
 
+**In mode `lite`**, read with `"$CLAUDE_PLUGIN_ROOT/bin/mode" --name`, that is nearly all: add `reviewer-security` when `SURFACES` includes `security`, which `restate` sets for auth, permissions, secrets and money, and nothing else. No `reviewer-ux`, no `reviewer-ui`, and no approver in step 6. The table below is for `standard` and `strict`.
+
 The rest follow `SURFACES` in `intake.md`.
 
 | `SURFACES` | Also run |
@@ -71,7 +73,7 @@ The rest follow `SURFACES` in `intake.md`.
 
 ## Step 3 · Run them in parallel
 
-Spawn the chosen agents at the same time, no more than `loop.concurrency` at once, and wait for all of them. Give each one the issue id and the round number. **Do not restate their rules**, they read their own references.
+Spawn the chosen agents at the same time, no more than the `concurrency` that `bin/mode` prints at once, and wait for all of them. Give each one the issue id and the round number. **Do not restate their rules**, they read their own references.
 
 A lens that fails to return is not a PASS. Report it and treat the round as incomplete.
 
@@ -98,11 +100,13 @@ On a second bad report, record the lens as unreliable this round, rename its fil
 
 Tell `build` that every `[must]` needs a line in `## Why the gate missed this`. A finding that reached review is a finding the gate let through, and that is worth more than the fix itself.
 
-**`loop.maxRounds` rounds at most**, which defaults to 3. The same number caps box 4 Build's correction ladder, so there is one thing to remember and one to tune. When they run out, stop and give it to a human: that many rounds of unresolved findings means the problem is in the plan or the shape, not in the code.
+**`maxRounds` rounds at most**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`. The same number caps box 4 Build's correction ladder, so there is one thing to remember and one to tune. When they run out, stop and give it to a human: that many rounds of unresolved findings means the problem is in the plan or the shape, not in the code.
 
 **All PASS** goes to step 6.
 
 ## Step 6 · The approver
+
+**In mode `lite` there is no approver.** Every lens in step 2 passing is the decision: `bin/job` reads the round and moves the issue to `approved` with no `decision.md`. Take the PR out of draft, and go to step 8. `deliver` merges it once the gate passes after the sync.
 
 Spawn `approver`. It reads every report and the diff, and **verifies at least one acceptance criterion itself** before deciding.
 
@@ -110,7 +114,7 @@ It writes `decision.md`, beginning `APPROVE` or `ESCALATE`.
 
 ## Step 7 · Act on the decision
 
-**`APPROVE`** · show the user `## Spot check` and `## Watch after deploy` from `decision.md`, then **ask before marking the PR ready**. On a yes, take it out of draft. Box 6 Deliver takes it from there.
+**`APPROVE`** · take the PR out of draft, then show the user `## Spot check` and `## Watch after deploy` from `decision.md`. Box 6 Deliver takes it from there.
 
 **`ESCALATE`** · show the user `## Why escalated` along with the lens findings it rests on. The human decides. If they approve, **they** type `/bloop:sign <issue-id> merge`, which writes their name into `APPROVED-BY:` and runs the merge. Never write that line for them, even when they say yes in chat: the line is the record, and it has to be theirs.
 

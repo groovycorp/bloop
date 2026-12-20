@@ -1,22 +1,22 @@
 ---
 name: build
-description: Opens box 4 Build of bloop. Writes code one slice at a time in its own worktree, passes checks.sh on every slice, records evidence, then opens a draft PR. Use when implementing an approved plan, or when the user says build, start coding, next slice.
+description: Box 4 Build. Writes an approved plan slice by slice, check first, gate green with evidence, then a draft PR. Use for build, start coding, next slice.
 ---
 
 # build
 
-Box 4 Build. You are the driver. You loop over slices until there are none left.
+Box 4 Build. You are the driver. You loop over slices until there are none left. Two steps of the loop have their own file in `${CLAUDE_PLUGIN_ROOT}/skills/build/references/`: `write-check.md` and `evidence-pack.md`. Read each when its step comes, and follow it.
 
 **Output** code on branch `<type>/<issue-id>` · `build.md` at `STATUS: READY` · `evidence/` · a draft PR
 
 ## Standing rules
 
-1. **Change code inside the worktree only.** Never edit code in the main checkout. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`
-2. **Never touch protected paths** listed in `.claude/settings.json`. If one genuinely has to change, set `STATUS: BLOCKED` with the path and the reason, and stop. Tell the person: if they agree, they type `/bloop:sign <issue-id> write <path>`. After that the protect-paths hook passes your writes to that path in this worktree, so set `STATUS` back and carry on. Never ask them to apply a patch by hand
+1. **Change code inside the worktree only.** Never edit code in the main checkout. **Issue files live in the main checkout only.** Find the folder with `"$CLAUDE_PLUGIN_ROOT/bin/job" --dir <issue-id>`, which prints an absolute path, and write there even while you work in a worktree. A file written into the worktree's own `.bloop/` is invisible to `bin/job`, the board and `/bloop:auto`. `bin/record` copies the folder onto the issue's branch, and `bin/ship` runs it before every push and merge, so the PR carries its own record. Never copy or commit the folder by hand.
+2. **Never touch protected paths** listed in `.claude/settings.json`, except one a person granted. In `standard`, the signature on `brief.md` grants every path under its `## Protected paths to be written`, so those pass without a stop. If any other one genuinely has to change, set `STATUS: BLOCKED` with the path and the reason, and stop. Tell the person: if they agree, they type `/bloop:sign <issue-id> write <path>`. After that the protect-paths hook passes your writes to that path in this worktree, so set `STATUS` back and carry on. Never ask them to apply a patch by hand
 3. **One slice, one commit.** The commit message names the slice and the check
-4. **Before writing code, read `${CLAUDE_PLUGIN_ROOT}/references/code-rules.md` in full.** That is the whole standard
-5. **Read `companions.build` in `.bloop/config.json`.** Each row names a skill, when it applies and why. They are extra depth on top of `code-rules.md`, used before or after you write a slice, **never in place of it**. A skill the session does not have gets reported and skipped, and never blocks
-6. **Never push or open a PR without asking.** Those go outside this machine. The user confirms first. **At `trusted` or `autonomous`, or in mode `brainrod` or `bypass`, `/bloop:auto` may answer this for the person.** A mode's answer arrives as `mode <mode> answers: <answer>`, and `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what it may answer. `${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` says when, and how the answer is recorded. Nobody else may
+4. **Before writing code, read `${CLAUDE_PLUGIN_ROOT}/references/code-rules.md` and `${CLAUDE_PLUGIN_ROOT}/references/clean-code.md` in full.** Those two are the whole standard. `code-rules.md` says how small the change is, and `clean-code.md` says what every error, call and log line in it must hold to
+5. **Read `companions.build` in `.bloop/config.json`.** Each row names a skill, when it applies and why. They are extra depth on top of `code-rules.md` and `clean-code.md`, used before or after you write a slice, **never in place of it**. A skill the session does not have gets reported and skipped, and never blocks
+6. **Pushing the branch and opening the draft PR are not questions.** In every mode they just happen once the slices are done, and the report says they did, as `## Git housekeeping is never a question` in `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says. They touch only the issue's own branch, never the base
 7. **Report format**: read `${CLAUDE_PLUGIN_ROOT}/references/report-style.md` before your first report
 8. **Language**: talk to the user in the language the user writes in. Everything written to disk, including commit messages, is English
 
@@ -26,8 +26,8 @@ Box 4 Build. You are the driver. You loop over slices until there are none left.
 | --- | --- |
 | `STATUS:` and the `## Round N` headings | this skill |
 | `## Why the gate missed this` | this skill |
-| Table rows, and files under `evidence/` | `evidence-pack` |
-| `## Acceptance criteria` | `evidence-pack` |
+| Table rows, and files under `evidence/` | `references/evidence-pack.md` |
+| `## Acceptance criteria` | `references/evidence-pack.md` |
 | `## Notes for reviewers` | this skill |
 
 ## Step 0 · Detect
@@ -61,16 +61,16 @@ Copy `templates/build.md` as a starting point if there is none.
 Repeat until every row in `## Slices` in `spec.md` is done.
 
 1. **Take the next slice** still marked `todo`, in table order. Never skip ahead
-2. **Call `write-check`**, which writes a check that genuinely fails
-3. **Write code until it passes**, following `code-rules.md`
+2. **Write the check first**, as `${CLAUDE_PLUGIN_ROOT}/skills/build/references/write-check.md` says: a check that genuinely fails
+3. **Write code until it passes**, following `code-rules.md` and `clean-code.md`
 4. **Call `bin/gate`**
 
    ```bash
    ISSUE_DIR=$("$CLAUDE_PLUGIN_ROOT/bin/job" --dir <id>)
    "$CLAUDE_PLUGIN_ROOT/bin/gate" --evidence "$ISSUE_DIR/evidence/slice-N.md"
    ```
-5. **It fails**: fix what the error says and go back to 3. **No more than `loop.maxRounds` rounds**, which defaults to 3
-6. **It passes**: call `clean-comment` first, then commit, then call `evidence-pack` to record it
+5. **It fails**: fix what the error says and go back to 3. **No more than `maxRounds` rounds**, the number `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints: `loop.maxRounds` when set, otherwise 5 in `lite` and 3 in `standard` and `strict`
+6. **It passes**: call `clean-code` first, then commit, then record it as `${CLAUDE_PLUGIN_ROOT}/skills/build/references/evidence-pack.md` says
 
 ### The correction ladder
 
@@ -100,18 +100,18 @@ Write the answer into `## Why the gate missed this` in `build.md`, and with it t
 | **Add a skill or a rule file** | It needs judgement, but the same judgement every time. `/bloop:rule` records a text-only rule in `AGENTS.md` |
 | **Leave it to a human** | Genuinely a one-off judgement call |
 
-**Answering "leave it to a human" often is the signal that the gate is too weak.** It is allowed, but it has to be the reason, not the default. The same record is what box 1 Architecting reads when someone asks to raise `loop.trustLevel`, because a gate that keeps missing things is not ready for more autonomy.
+**Answering "leave it to a human" often is the signal that the gate is too weak.** It is allowed, but it has to be the reason, not the default. The same record is what a person reads before moving the project to a looser `mode`, because a gate that keeps missing things is not ready for more autonomy.
 
 A finding the gate could never have caught, such as a product decision, still gets a line saying so.
 
 ## Step 7 · All slices done
 
 1. Run `bin/gate --e2e` over the whole thing once more
-2. Have `evidence-pack` tick `## Acceptance criteria`
+2. Tick `## Acceptance criteria` as `references/evidence-pack.md` says
 3. Write `## Notes for reviewers`: what deserves a closer look · decisions made along the way · `MUST KILL` flags left unresolved
 4. Set `STATUS: READY`
-5. **Ask the user before pushing.** Show which branch and how many commits, then wait
-6. On a yes, push and open a **draft** PR
+5. Run `"$CLAUDE_PLUGIN_ROOT/bin/record" <issue-id>` so the branch carries the issue folder
+6. Push the branch and open a **draft** PR. Both just happen, in every mode. Say which branch and how many commits in the report
 
 ### The PR
 

@@ -2,3 +2,5 @@
 PLAN-bloop.md
 site/
 drafts/
+node_modules/
+*.tgz

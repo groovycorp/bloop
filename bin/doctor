@@ -4,16 +4,34 @@
 # Checks what this project and this machine need so bloop works as the plugin
 # now expects: the plugin's own version, the tools the config names, config keys
 # that were renamed or added, sections ARCHITECTURE.md lacks, .gitignore lines,
-# issue files from older versions, and docs that drifted. Reads only. Fixes nothing.
+# issue files from older versions, and docs that drifted. Reads only, except
+# --fix, which a person runs.
 #
-#   bin/doctor            JSON to stdout: one object per check. A summary line to stderr
-#   bin/doctor --offline  skip the one network call, the plugin's latest version
+#   bin/doctor             JSON to stdout: one object per check. A summary line to stderr
+#   bin/doctor --offline   skip the one network call, the plugin's latest version
+#   bin/doctor --upstream  list .bloop/upstream/ and print a draft GitHub issue for
+#                          groovycorp/bloop from each one not yet sent. Plain text.
+#                          Never posts and never touches the network. Exits 0
+#   bin/doctor --dry-run   print how --fix would rewrite an older .bloop/config.json
+#                          to the "mode" key, as a diff. Writes nothing. Exits 0
+#   bin/doctor --fix       rewrite it: loop.trustLevel and loop.mode come out, and a
+#                          top-level "mode" goes in, read the way bin/mode reads the
+#                          old keys. Every other key stays as it was. Only a person
+#                          runs this, because the mode is a person's choice
 #
 # Each check is ok, info, warn or fail, with what is wrong and the fix.
 set -u
 
-OFFLINE=0
-case "${1:-}" in --offline) OFFLINE=1 ;; '') ;; *) printf 'usage: bin/doctor [--offline]\n' >&2; exit 64 ;; esac
+OFFLINE=0; UPSTREAM=0; FIX=0; DRY=0
+for a in "$@"; do
+  case "$a" in
+    --offline) OFFLINE=1 ;;
+    --upstream) UPSTREAM=1 ;;
+    --fix) FIX=1 ;;
+    --dry-run) DRY=1 ;;
+    *) printf 'usage: bin/doctor [--offline | --upstream | --dry-run | --fix]\n' >&2; exit 64 ;;
+  esac
+done
 
 ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
@@ -22,6 +40,8 @@ cd "$ROOT" || exit 1
 BIN=$(cd "$(dirname "$0")" && pwd)
 PLUGIN=$(dirname "$BIN")
 CONFIG=.bloop/config.json
+UPSTREAM_DIR=.bloop/upstream
+UPSTREAM_REPO=groovycorp/bloop
 FLAT=$( { tr -d '\n' < "$CONFIG"; } 2>/dev/null | tr -s ' ')
 
 OUT=''; N_OK=0; N_INFO=0; N_WARN=0; N_FAIL=0
@@ -38,6 +58,146 @@ cfg() { printf '%s' "$FLAT" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\
 RUNNING=$(basename "$PLUGIN")
 if git -C "$PLUGIN" rev-parse --short=12 HEAD >/dev/null 2>&1; then
   RUNNING=$(git -C "$PLUGIN" rev-parse --short=12 HEAD)   # a local clone, loaded in place
+fi
+
+# --- upstream drafts ---------------------------------------------------------------
+# Plugin problems the project found, as GitHub issues a person may post. Only
+# local files are read: the drafts are shown, never sent.
+up_files() { [ -d "$UPSTREAM_DIR" ] && find "$UPSTREAM_DIR" -mindepth 1 -maxdepth 1 -type f -name '*.md' | sort; }
+up_header() { sed -n "s/^$2:[[:space:]]*//p" "$1" | head -1; }
+up_title() { t=$(sed -n 's/^# //p' "$1" | head -1); printf '%s' "${t:-$(basename "$1" .md)}"; }
+up_unsent() { s=$(up_header "$1" SENT); [ -z "$s" ] || [ "$s" = no ]; }
+
+if [ "$UPSTREAM" = 1 ]; then
+  FILES=$(up_files)
+  if [ -z "$FILES" ]; then
+    printf 'bloop doctor --upstream: no plugin problems in %s/\n' "$UPSTREAM_DIR"
+    exit 0
+  fi
+  N=0; U=0
+  for f in $FILES; do N=$((N+1)); up_unsent "$f" && U=$((U+1)); done
+  printf 'bloop doctor --upstream: %s plugin problems in %s/, %s not sent to %s\n\n' "$N" "$UPSTREAM_DIR" "$U" "$UPSTREAM_REPO"
+  for f in $FILES; do
+    if up_unsent "$f"; then st='not sent'; else st="sent $(up_header "$f" SENT)"; fi
+    printf '  %s  %s  %s\n' "$(basename "$f" .md)" "$st" "$(up_title "$f")"
+  done
+  i=0
+  for f in $FILES; do
+    up_unsent "$f" || continue
+    i=$((i+1))
+    printf '\n--- draft %s of %s · %s\n' "$i" "$U" "$f"
+    printf 'repo:  %s\n' "$UPSTREAM_REPO"
+    printf 'title: %s\n' "$(up_title "$f")"
+    printf 'body:\n\n'
+    sed -n '/^## /,$p' "$f"
+    printf '\n---\n'
+    pf=$(up_header "$f" PLUGIN-FILE)
+    [ -n "$pf" ] && printf 'Plugin file: `%s`\n' "$pf"
+    printf 'bloop version: %s\n' "$RUNNING"
+    printf -- '--- end of draft %s\n' "$i"
+  done
+  printf '\nNothing was posted. Post a draft only after a person says yes to it, then set its SENT line to the issue URL.\n'
+  exit 0
+fi
+
+# --- the mode migration ---------------------------------------------------------
+# Older configs set the mode with loop.trustLevel and loop.mode. bin/mode still
+# reads them. The rewrite keeps every other byte it can: it takes the two pairs
+# out of the loop object and puts "mode" first in the top-level object.
+LOOPKEYS=$(printf '%s' "$FLAT" | sed -n 's/.*"loop"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
+old_val() { printf '%s' "$LOOPKEYS" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1; }
+OLD_LEVEL=$(old_val trustLevel)
+OLD_MODE=$(old_val mode)
+MODE_JSON=$("$BIN/mode" 2>/dev/null)
+MODE_NAME=$(printf '%s' "$MODE_JSON" | sed -n 's/^{"mode":"\([a-z]*\)".*/\1/p')
+MODE_FROM=$(printf '%s' "$MODE_JSON" | sed -n 's/.*"from":"\([^"]*\)".*/\1/p')
+
+# One line per change, the way a person reads it
+changes() {
+  [ -n "$OLD_LEVEL" ] && printf '  loop.trustLevel "%s" removed\n' "$OLD_LEVEL"
+  [ -n "$OLD_MODE" ] && printf '  loop.mode "%s" removed\n' "$OLD_MODE"
+  [ "$MODE_FROM" = mode ] || printf '  "mode": "%s" added at the top level\n' "$MODE_NAME"
+}
+
+# The rewritten config on stdout. awk reads the file whole, so a config on one
+# line and one spread over many lines are rewritten alike
+rewrite() {
+  ADD=''; [ "$MODE_FROM" = mode ] || ADD=$MODE_NAME
+  awk -v add="$ADD" '
+    { s = s $0 "\n" }
+    function drop(obj, key,   p) {
+      p = "\n?[ \t]*\"" key "\"[ \t]*:[ \t]*\"[^\"]*\"[ \t]*,"
+      if (match(obj, p)) return substr(obj, 1, RSTART - 1) substr(obj, RSTART + RLENGTH)
+      p = ",[ \t\n]*\"" key "\"[ \t]*:[ \t]*\"[^\"]*\""
+      if (match(obj, p)) return substr(obj, 1, RSTART - 1) substr(obj, RSTART + RLENGTH)
+      p = "\"" key "\"[ \t]*:[ \t]*\"[^\"]*\"[ \t\n]*"
+      if (match(obj, p)) return substr(obj, 1, RSTART - 1) substr(obj, RSTART + RLENGTH)
+      return obj
+    }
+    END {
+      if (match(s, "\"loop\"[ \t\n]*:[ \t\n]*[{][^}]*[}]")) {
+        # drop() runs match() too, so keep where the loop object sits first
+        at = RSTART; len = RLENGTH
+        l = drop(drop(substr(s, at, len), "trustLevel"), "mode")
+        s = substr(s, 1, at - 1) l substr(s, at + len)
+      }
+      if (add != "" && match(s, "[{]")) {
+        head = substr(s, 1, RSTART); rest = substr(s, RSTART + 1)
+        if (match(rest, "^\n[ \t]*")) {
+          ins = substr(rest, 1, RLENGTH) "\"mode\": \"" add "\","
+        } else {
+          ins = " \"mode\": \"" add "\","
+        }
+        if (rest ~ /^[ \t\n]*[}]/) sub(/,$/, " ", ins)
+        s = head ins rest
+      }
+      printf "%s", s
+    }' "$CONFIG"
+}
+
+if [ "$FIX" = 1 ] || [ "$DRY" = 1 ]; then
+  [ "$DRY" = 1 ] && NAME='bloop doctor --dry-run' || NAME='bloop doctor --fix'
+  if [ ! -f "$CONFIG" ]; then
+    printf '%s: no %s here, so there is nothing to migrate\n' "$NAME" "$CONFIG"; exit 0
+  fi
+  if [ "$MODE_FROM" = invalid ]; then
+    printf '%s: mode in %s is not lite, standard or strict. A person fixes that first, then runs this again\n' "$NAME" "$CONFIG" >&2; exit 1
+  fi
+  if [ -z "$OLD_LEVEL" ] && [ -z "$OLD_MODE" ]; then
+    printf '%s: %s already uses "mode" (%s), nothing to migrate\n' "$NAME" "$CONFIG" "$MODE_NAME"; exit 0
+  fi
+  NEW=$(mktemp 2>/dev/null || mktemp -t bloop) || exit 1
+  trap 'rm -f "$NEW"' EXIT
+  rewrite > "$NEW" || { printf '%s: could not rewrite %s\n' "$NAME" "$CONFIG" >&2; exit 1; }
+  if [ "$DRY" = 1 ]; then
+    printf '%s: %s would change\n' "$NAME" "$CONFIG"
+    changes
+    printf '\n'
+    diff -u "$CONFIG" "$NEW" | sed -e "1s|.*|--- $CONFIG|" -e "2s|.*|+++ $CONFIG after bin/doctor --fix|"
+    printf '\nNothing was written. bin/doctor --fix writes it.\n'
+    exit 0
+  fi
+  KEEP=$(mktemp 2>/dev/null || mktemp -t bloop) || exit 1
+  trap 'rm -f "$NEW" "$KEEP"' EXIT
+  cp "$CONFIG" "$KEEP"
+  cat "$NEW" > "$CONFIG"
+  # Proof, or the file goes back as it was: the rewrite reads as the same mode
+  # from the new key, and with every mode and trustLevel pair taken out of both,
+  # the old file and the new one hold the same JSON, spaces aside
+  AFTER=$("$BIN/mode" 2>/dev/null)
+  bare() { tr -d ' \t\n' < "$1" | sed -E 's/"(trustLevel|mode)":"[^"]*",?//g; s/,}/}/g'; }
+  case "$AFTER" in
+    "{\"mode\":\"$MODE_NAME\",\"from\":\"mode\""*) [ "$(bare "$KEEP")" = "$(bare "$CONFIG")" ] && SAME=1 || SAME=0 ;;
+    *) SAME=0 ;;
+  esac
+  if [ "$SAME" = 0 ]; then
+    cat "$KEEP" > "$CONFIG"
+    printf '%s: the rewrite did not read back as mode %s with every other key kept, so %s was put back as it was\n' "$NAME" "$MODE_NAME" "$CONFIG" >&2
+    exit 1
+  fi
+  printf '%s: rewrote %s\n' "$NAME" "$CONFIG"
+  changes
+  exit 0
 fi
 
 LATEST=''
@@ -118,16 +278,23 @@ if [ -d docs/product ] || [ -d .bloop/serve ]; then
   fi
 fi
 # The tools the config says checks.sh uses
-for t in $(cfg lint) $(cfg format) $(cfg typecheck | cut -d' ' -f1) $(cfg boundary) $(cfg unit | cut -d' ' -f1); do
+for t in $(cfg lint) $(cfg format) $(cfg typecheck | cut -d' ' -f1) $(cfg boundary) $(cfg duplicates) $(cfg unused) $(cfg unit | cut -d' ' -f1); do
   case "$t" in
-    golangci-lint|gofmt|go|eslint|biome|ruff|mypy|pytest|cargo|vitest|jest|tsc) bin=$t ;;
-    depguard) bin=golangci-lint ;;
+    golangci-lint|gofmt|go|eslint|biome|oxlint|prettier|ruff|mypy|pytest|cargo|vitest|jest|tsc|jscpd|knip|pylint|deptry) bin=$t ;;
+    depguard|dupl) bin=golangci-lint ;;
+    go-mod-tidy|go-test) bin=go ;;
     *) continue ;;
   esac
-  case "$bin" in vitest|jest|eslint|biome|tsc) [ -d node_modules ] && continue ;; esac
+  case "$bin" in vitest|jest|eslint|biome|oxlint|prettier|tsc|jscpd|knip) [ -d node_modules ] && continue ;; esac
   has "$bin" || check tools "$bin" warn "The config names $t, but $bin is not on PATH, so checks.sh will fail" "Install $bin"
 done
 [ -f checks.sh ] && { [ -x checks.sh ] || check tools checks warn "checks.sh is not executable" "chmod +x checks.sh"; }
+if [ -f checks.sh ]; then
+  for s in 'duplicate code' 'unused code and dependencies'; do
+    grep -qs "step \"$s\"" checks.sh \
+      || check tools "hygiene-$(printf '%s' "$s" | cut -d' ' -f1)" info "checks.sh has no \"$s\" step, so nothing catches it before review" "/bloop:guardrails to add it, or leave it out on purpose"
+  done
+fi
 if [ -f lefthook.yml ]; then
   if grep -qs lefthook .git/hooks/pre-commit; then check tools lefthook ok "lefthook git hooks are installed"
   else check tools lefthook warn "lefthook.yml exists but its git hooks are not installed, so commits skip them" "lefthook install"; fi
@@ -137,26 +304,40 @@ fi
 if [ ! -f "$CONFIG" ]; then
   check config exists fail "No .bloop/config.json. This project has not been set up with bloop" "/bloop:init"
 else
-  case "$(cfg trustLevel)" in
-    review-before-merge|merge-then-review)
-      check config trustLevel info "loop.trustLevel is $(cfg trustLevel), an old name. It still works, read as $( [ "$(cfg trustLevel)" = review-before-merge ] && echo supervised || echo trusted)" \
-        "Rename it in .bloop/config.json, or let /bloop:guardrails rewrite the loop section" ;;
+  # The mode, and whether an older config still sets it the old way
+  CHG=$(changes | sed 's/^  //' | tr '\n' ';' | sed 's/;$//; s/;/ · /g')
+  case "$MODE_FROM" in
+    mode) check config mode ok "mode is $MODE_NAME" "" ;;
+    invalid) check config mode fail "mode in .bloop/config.json is not lite, standard or strict, so bloop reads it as strict" \
+      "A person sets mode to lite, standard or strict. references/modes.md says what each answers" ;;
+    default) check config mode info "No mode is set, so bloop runs as strict: every question waits for a person" \
+      "A person adds \"mode\": \"lite\", \"standard\" or \"strict\" to .bloop/config.json. references/modes.md says what each answers" ;;
   esac
-  # Whether the evidence already meets the next level's bar. Doctor says so, and
-  # raises nothing: only a person changes trustLevel
-  LEVEL=$(cfg trustLevel)
-  case "$LEVEL" in ''|review-before-merge) NEXT=trusted ;; supervised) NEXT=trusted ;; trusted|merge-then-review) NEXT=autonomous ;; *) NEXT='' ;; esac
-  if [ -n "$NEXT" ] && git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
-    TJ=$("$BIN/trust" --for "$NEXT" 2>/dev/null); TC=$?
-    WL=$(printf '%s' "$TJ" | sed -n 's/.*"window":{"days":\([0-9]*\),"landings":\([0-9]*\).*/\2 in \1 days/p')
-    if [ "$TC" = 0 ]; then
-      check config trustBar info "The evidence meets the bar for $NEXT: bin/trust --for $NEXT exits 0, window $WL" \
-        "A person may raise loop.trustLevel to $NEXT. bin/trust --for $NEXT shows the numbers"
+  if [ -n "$OLD_LEVEL" ] || [ -n "$OLD_MODE" ]; then
+    if [ "$MODE_FROM" = mode ]; then
+      check config modeMigration info "An older key is still in loop and is ignored, because the top-level mode wins. The change: $CHG" \
+        "A person runs bin/doctor --fix. bin/doctor --dry-run shows the diff first"
     else
-      check config trustBar ok "Not yet at the bar for $NEXT (window $WL). bin/trust --for $NEXT says why" ""
+      check config modeMigration warn "The config sets the mode the old way. It still reads as mode $MODE_NAME. The change: $CHG" \
+        "A person runs bin/doctor --fix. bin/doctor --dry-run shows the diff first. references/modes.md lists the old values"
     fi
   fi
-  printf '%s' "$FLAT" | grep -q '"autoBudget"' || check config autoBudget info "loop.autoBudget is not set, so /bloop:auto stops after 12 skill runs" "Add it with /bloop:guardrails when a backlog needs more"
+  # What the revert history says about the mode. Doctor passes the advice on
+  # and changes nothing: only a person changes mode
+  if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+    TJ=$("$BIN/trust" 2>/dev/null)
+    SUG=$(printf '%s' "$TJ" | sed -n 's/.*"suggest":"\([a-z]*\)".*/\1/p')
+    ADV=$(printf '%s' "$TJ" | sed -n 's/.*"advice":"\([^"]*\)".*/\1/p')
+    WL=$(printf '%s' "$TJ" | sed -n 's/.*"window":{"days":\([0-9]*\),"landings":\([0-9]*\).*/\2 in \1 days/p')
+    if [ -n "$SUG" ]; then
+      check config trust info "bin/trust advises: $ADV (window $WL)" "A person may set mode to $SUG. bin/trust shows the numbers"
+    elif [ -n "$ADV" ]; then
+      check config trust ok "bin/trust: $ADV (window $WL)" ""
+    fi
+  fi
+  if [ "$MODE_NAME" != lite ] && ! printf '%s' "$FLAT" | grep -q '"autoBudget"'; then
+    check config autoBudget info "loop.autoBudget is not set, so /bloop:auto stops after 12 skill runs, the default in mode $MODE_NAME" "Add it with /bloop:guardrails when a backlog needs more"
+  fi
   if printf '%s' "$FLAT" | grep -q '"fuzz"[[:space:]]*:[[:space:]]*{'; then
     printf '%s' "$FLAT" | grep -q '"autoRun"' || check config fuzzAutoRun info "fuzz has no autoRun, so fuzzing only runs when someone asks" "/bloop:guardrails, req 17"
   fi
@@ -198,6 +379,12 @@ if [ -x "$BIN/job" ] && [ -f "$CONFIG" ]; then
   DONE=$(printf '%s' "$COUNTS" | sed -n 's/.*"done": \([0-9]*\).*/\1/p')
   [ "${DONE:-0}" -gt 0 ] && check issues archive info "Closed issues still among the open ones: $DONE" "bin/archive <id> --apply, on the base branch"
 fi
+
+# --- upstream ----------------------------------------------------------------------
+UNSENT=0
+for f in $(up_files); do up_unsent "$f" && UNSENT=$((UNSENT+1)); done
+[ "$UNSENT" -gt 0 ] && check upstream unsent info "Plugin problems in $UPSTREAM_DIR/ not yet sent to $UPSTREAM_REPO: $UNSENT" \
+  "bin/doctor --upstream drafts a GitHub issue from each. Post one only when a person says yes"
 
 # --- project rules -----------------------------------------------------------------
 if [ -d .bloop/rules ]; then

@@ -1,6 +1,6 @@
 ---
 name: init
-description: Opens the Architecting box of bloop. Reads what the repo already has, interviews the business and the tech stack, designs the codebase shape, writes ARCHITECTURE.md and .bloop/config.json, then hands off to contract and guardrails. Use when starting a new project, bootstrapping architecture or foundation, auditing what a repo already has, or when the user says init, start a project, set up the architecture, foundation setup.
+description: Box 1 Architecting. Reads the repo, interviews business and stack, writes ARCHITECTURE.md and .bloop/config.json. Use for init, start a project.
 ---
 
 # init
@@ -116,12 +116,16 @@ Number them in order. An ADR is never edited after it is accepted: a later decis
 }
 ```
 
+**Keep a `mode` key that is already there**, for example one an installer wrote, and never pick one yourself. `/bloop:guardrails` keeps it too, and asks the person in req 15 only when there is none. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` says what `lite`, `standard` and `strict` each answer. On a repo whose config still has `loop.trustLevel` or `loop.mode`, say that `bin/doctor --dry-run` shows the rewrite.
+
 **Never put a secret in `.bloop/config.json`.** This file enters git. Tokens live in environment variables.
 **Never put human-facing prose in this file.** Business, scope, dataflow and FR/NFR live in `ARCHITECTURE.md`. This file holds only what a script or hook reads at runtime.
 
 ## Step 5 · Hand off
 
 Call the `contract` skill, then `guardrails`. Do not ask whether to continue, because all three are the same box. But tell the user which step you are moving to.
+
+`guardrails` writes the project's `.claude/settings.json`, and in req 12 it asks the person whether a yes in chat may run bloop's merge, which adds one allow rule. That question is the person's to answer. Never answer it for them, and never write the rule yourself.
 
 ## Step 6 · Run one issue through, end to end
 

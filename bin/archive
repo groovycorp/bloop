@@ -9,7 +9,8 @@
 # mixed with edits stops git from seeing it as a move at all.
 #
 #   bin/archive <issue-id>           say what it would do, change nothing
-#   bin/archive <issue-id> --apply   move it, and commit when the folder is tracked
+#   bin/archive <issue-id> --apply   move it, and commit when the folder is tracked. Changes
+#                                    written after the merge get a commit of their own first
 set -u
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
@@ -80,16 +81,23 @@ fi
 TRACKED=false
 [ -n "$(git ls-files -- "$FROM" | head -1)" ] && TRACKED=true
 
+RECORD=none
 if [ "$TRACKED" = true ]; then
-  [ -z "$(git status --porcelain -- "$FROM")" ] \
-    || refuse "$FROM has uncommitted changes. commit them first, so the archive commit holds only the move"
   git diff --cached --quiet \
     || refuse "something else is staged. the archive commit must hold only the move"
+  # What box 6 wrote after the merge, deliver.md and retro.md, has no PR to ride.
+  # It gets a commit of its own first, so the move stays a pure move
+  [ -n "$(git status --porcelain -- "$FROM")" ] && RECORD=pending
 fi
 
 COMMIT=none
 if [ "$APPLY" = 1 ]; then
   mkdir -p "$ARCHIVE_DIR"
+  if [ "$RECORD" = pending ]; then
+    git add -A -- "$FROM" && git commit -q -m "chore(bloop): record $ISSUE" -- "$FROM" \
+      || refuse "the commit of $FROM's last changes failed, so nothing was moved"
+    RECORD=$(git rev-parse --short HEAD)
+  fi
   if [ "$TRACKED" = true ]; then
     git mv "$FROM" "$TO" || refuse "git mv failed"
     git commit -q -m "chore(bloop): archive $ISSUE" || {
@@ -103,5 +111,5 @@ if [ "$APPLY" = 1 ]; then
 fi
 
 applied=false; [ "$APPLY" = 1 ] && applied=true
-printf '{"issue":"%s","state":"%s","from":"%s","to":"%s","tracked":%s,"applied":%s,"commit":"%s"}\n' \
-  "$ISSUE" "$STATE" "$FROM" "$TO" "$TRACKED" "$applied" "$COMMIT"
+printf '{"issue":"%s","state":"%s","from":"%s","to":"%s","tracked":%s,"applied":%s,"record":"%s","commit":"%s"}\n' \
+  "$ISSUE" "$STATE" "$FROM" "$TO" "$TRACKED" "$applied" "$RECORD" "$COMMIT"

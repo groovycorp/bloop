@@ -20,19 +20,19 @@ One row per step, in order. A step that was skipped says why, because a blank ro
 
 ## Why this merged without asking
 
-Only when it did. Name the five things that made it allowed, or the line is not an answer.
+Only when it did. Name the mode, then each condition that made it allowed, or the line is not an answer.
 
+- mode `standard`, from `bin/mode`
 - `RISK: low` from `intake.md`, and `deliver.autoMerge.low` is true
 - the gate passed after the sync, not before it
-- `bin/trust` exits 0
+- the approver decided `APPROVE`
 - nothing in `## Context` touches a protected path
-- `loop.trustLevel` is `autonomous`
 
-Anything less than all five means a person merges it.
+In `standard`, anything less than all four conditions means a person merges it. In `lite`, the gate after the sync and box 5 Review's lenses passing are the conditions, and the line says `merged in mode lite`. In `strict`, a person always merges.
 
 ## Watch after deploy
 
-Copied from `decision.md`, which wrote these before the merge. `watch` reads this list and nothing else, so a signal that is not here is a signal nobody looks at.
+Copied from `decision.md`, which wrote these before the merge. In `lite`, which has no `decision.md`, written from the acceptance criteria and what the lenses named. `watch` reads this list and nothing else, so a signal that is not here is a signal nobody looks at.
 
 - `<signal, and where to see it>`
 

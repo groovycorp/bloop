@@ -4,9 +4,9 @@
 # Writes a person's signature into an issue, so an approval given by a person
 # reaches the files and the hooks that wait for it. /bloop:sign runs this, and
 # so does the issue page of /bloop:serve when a person presses its button. Only
-# a person starts either. An agent never runs it on its own, except with --as
-# inside a brainrod or bypass run that a person started. references/modes.md
-# says when.
+# a person starts either. An agent never runs it on its own, except with
+# --as lite inside a /bloop:auto run on a project whose mode a person set to
+# lite. references/modes.md says when.
 #
 #   bin/sign <issue-id> restate              CONFIRMED: yes in restate.md
 #   bin/sign <issue-id> plan                 APPROVED: yes in spec.md
@@ -16,6 +16,12 @@
 #                                            in this issue's worktree, for N hours, 24 by default.
 #                                            <path> is relative to the repo root and may be a
 #                                            pattern such as db/migrations/*
+#   bin/sign <issue-id> go [--hours N]       the brief of a standard issue: CONFIRMED: yes in
+#                                            restate.md, APPROVED: yes in spec.md, and a write
+#                                            grant for exactly the paths under
+#                                            ## Protected paths to be written in brief.md.
+#                                            Only an issue bin/job holds at awaiting-go
+#   bin/sign --all go [--hours N]            go on every issue bin/job holds at awaiting-go
 #
 # The name signed is git config user.name. When that is empty, --by <name> gives
 # the name the person typed, and the signature says it was typed. With a git
@@ -29,7 +35,7 @@ ROOT=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 [ -n "$ROOT" ] || { printf 'bloop: this is not a git repo\n' >&2; exit 1; }
 cd "$ROOT" || exit 1
 
-usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|write <path> [--hours N] [--as brainrod|bypass] [--by <name>]\n' >&2; exit 64; }
+usage() { printf 'usage: bin/sign <issue-id> restate|plan|merge|go|write <path> [--hours N] [--as lite] [--by <name>]\n       bin/sign --all go [--hours N] [--by <name>]\n' >&2; exit 64; }
 [ $# -ge 2 ] || usage
 ISSUE=$1
 WHAT=$2
@@ -51,15 +57,16 @@ while [ "$n" -gt 0 ]; do
     *) set -- "$@" "$a" ;;
   esac
 done
-case "$AS" in ''|brainrod|bypass) ;; *) printf 'bloop: --as takes brainrod or bypass\n' >&2; exit 64 ;; esac
+case "$AS" in
+  ''|lite) ;;
+  *) printf 'bloop: --as takes lite, the only mode that signs for a person\n' >&2; exit 64 ;;
+esac
 
 CONFIG=.bloop/config.json
 [ -f "$CONFIG" ] || { printf 'bloop: %s does not exist yet\n' "$CONFIG" >&2; exit 1; }
 ISSUES_DIR=$(tr -d ' \n' < "$CONFIG" | sed -n 's/.*"taskManagement":{\([^}]*\)}.*/\1/p' \
   | sed -n 's/.*"issuesDir":"\([^"]*\)".*/\1/p')
 [ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
-DIR="$ISSUES_DIR/$ISSUE"
-[ -d "$DIR" ] || { printf 'bloop: no issue named %s\n' "$ISSUE" >&2; exit 1; }
 
 NAME=$(git config user.name)
 if [ -n "$NAME" ] && [ -n "$BY" ]; then
@@ -69,6 +76,30 @@ fi
 [ -n "$NAME" ] || { printf 'bloop: git config user.name is empty, so there is no name to sign with. Pass the name the person types with --by\n' >&2; exit 1; }
 [ -z "$AS" ] || NAME="mode $AS, run by $NAME"
 NOW=$(date -u '+%Y-%m-%dT%H:%MZ')
+
+# The state bin/job reads for one issue
+state_of() { "$HERE/job" "$1" 2>/dev/null | sed -n 's/^      "state": "\([^"]*\)",$/\1/p'; }
+
+# --all signs each waiting brief as if the person had typed its id. Only go
+# takes it: every other kind is one decision about one issue
+if [ "$ISSUE" = --all ]; then
+  [ "$WHAT" = go ] || { printf 'bloop: --all takes go and nothing else\n' >&2; exit 64; }
+  [ -z "$AS" ] || { printf 'bloop: a brief is signed by a person, never by a mode\n' >&2; exit 64; }
+  SIGNED=0; FAILED=0
+  for d in $(find "$ISSUES_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort); do
+    id=$(basename "$d")
+    [ "$(state_of "$id")" = awaiting-go ] || continue
+    if [ -n "$BY" ]; then "$HERE/sign" "$id" go "$@" --by "$BY"; else "$HERE/sign" "$id" go "$@"; fi \
+      && SIGNED=$((SIGNED + 1)) || FAILED=$((FAILED + 1))
+  done
+  printf 'signed %s briefs, %s refused\n' "$SIGNED" "$FAILED"
+  [ "$SIGNED" -gt 0 ] || printf 'bloop: no issue waits on a brief\n' >&2
+  [ "$FAILED" = 0 ]
+  exit
+fi
+
+DIR="$ISSUES_DIR/$ISSUE"
+[ -d "$DIR" ] || { printf 'bloop: no issue named %s\n' "$ISSUE" >&2; exit 1; }
 
 log() {
   f="$DIR/signatures.md"
@@ -92,6 +123,41 @@ set_line() {
 
 need() { [ -f "$DIR/$1" ] || { printf 'bloop: %s has no %s yet, so there is nothing to sign\n' "$ISSUE" "$1" >&2; exit 1; }; }
 blob() { git hash-object "$DIR/$1" | cut -c1-12; }
+
+# --hours N, the only option a grant takes
+hours() {
+  HOURS=24
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --hours) shift; HOURS=${1:-} ;;
+      *) usage ;;
+    esac
+    shift
+  done
+  case "$HOURS" in ''|*[!0-9]*|0) printf 'bloop: --hours takes a whole number above 0\n' >&2; exit 64 ;; esac
+}
+
+# A path a grant may name, or the reason it may not
+refuse_path() {
+  case "$1" in
+    '<'*) printf 'bloop: %s is the template placeholder, not a path\n' "$1" >&2; return 0 ;;
+    /*|*..*) printf 'bloop: give %s relative to the repo root\n' "$1" >&2; return 0 ;;
+    *' '*|*'	'*) printf 'bloop: %s holds a space, which a grant cannot carry\n' "$1" >&2; return 0 ;;
+    .bloop/grants.tsv|*signatures.md) printf 'bloop: %s holds signatures, and no signature can open it\n' "$1" >&2; return 0 ;;
+  esac
+  return 1
+}
+
+grant() {
+  printf '%s\t%s\t%s\t%s\n' "$1" "$ISSUE" "$(( $(date -u +%s) + HOURS * 3600 ))" "$NAME" >> .bloop/grants.tsv
+  log write "$1 for ${HOURS}h"
+}
+
+# The list items under ## Protected paths to be written, each the text in its
+# first pair of backticks. "none", or any line that is not a list item, grants nothing
+brief_paths() {
+  sed -n '/^## Protected paths to be written/,/^## /p' "$DIR/brief.md" | sed -n 's/^- `\([^`]*\)`.*/\1/p'
+}
 
 case "$WHAT" in
   restate)
@@ -128,25 +194,33 @@ case "$WHAT" in
     if [ "$rc" = 0 ]; then log merged "bin/ship exit 0"; else log merge-failed "bin/ship exit $rc"; fi
     exit "$rc" ;;
 
+  go)
+    hours "$@"
+    [ -z "$AS" ] || { printf 'bloop: a brief is signed by a person, never by a mode\n' >&2; exit 64; }
+    need brief.md; need restate.md; need spec.md
+    st=$(state_of "$ISSUE")
+    [ "$st" = awaiting-go ] || { printf 'bloop: %s is at %s, not awaiting-go, so there is no brief to sign\n' "$ISSUE" "${st:-an unknown state}" >&2; exit 1; }
+    # A path may be a pattern such as db/migrations/*, which must reach the
+    # grant as written, never expanded against this checkout
+    set -f
+    PATHS=$(brief_paths)
+    # Every path is checked before anything is written, so a bad line signs nothing
+    for P in $PATHS; do refuse_path "$P" && exit 1; done
+    log go "brief.md $(blob brief.md) · restate.md $(blob restate.md) · spec.md $(blob spec.md)"
+    set_line "$DIR/restate.md" CONFIRMED yes CONFIRMED
+    set_line "$DIR/restate.md" CONFIRMED-BY "$NAME" CONFIRMED:
+    set_line "$DIR/spec.md" APPROVED yes APPROVED
+    set_line "$DIR/spec.md" APPROVED-BY "$NAME" APPROVED:
+    n=0
+    for P in $PATHS; do grant "$P"; n=$((n + 1)); done
+    printf 'signed the brief of %s as %s: restate confirmed, plan approved, %s protected paths granted for %s hours\n' "$ISSUE" "$NAME" "$n" "$HOURS" ;;
+
   write)
     [ $# -ge 1 ] || usage
     P=$1; shift
-    HOURS=24
-    while [ $# -gt 0 ]; do
-      case "$1" in
-        --hours) shift; HOURS=${1:-} ;;
-        *) usage ;;
-      esac
-      shift
-    done
-    case "$HOURS" in ''|*[!0-9]*|0) printf 'bloop: --hours takes a whole number above 0\n' >&2; exit 64 ;; esac
-    case "$P" in
-      /*|*..*) printf 'bloop: give the path relative to the repo root\n' >&2; exit 64 ;;
-      .bloop/grants.tsv|*signatures.md) printf 'bloop: %s holds signatures, and no signature can open it\n' "$P" >&2; exit 1 ;;
-    esac
-    UNTIL=$(( $(date -u +%s) + HOURS * 3600 ))
-    printf '%s\t%s\t%s\t%s\n' "$P" "$ISSUE" "$UNTIL" "$NAME" >> .bloop/grants.tsv
-    log write "$P for ${HOURS}h"
+    hours "$@"
+    refuse_path "$P" && exit 64
+    grant "$P"
     printf 'granted writes to %s in %s for %s hours, signed %s\n' "$P" "$ISSUE" "$HOURS" "$NAME" ;;
 
   *) usage ;;

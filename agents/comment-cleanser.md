@@ -1,6 +1,6 @@
 ---
 name: comment-cleanser
-description: Hunts comments that match no exception inside a given scope, reports them and flags symbols that should be reshaped. Never edits code. Called by clean-comment.
+description: Reports comments that match no exception in a scope. Never edits code. Called by clean-code.
 ---
 
 # comment-cleanser

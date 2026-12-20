@@ -5,7 +5,7 @@
 # what to aim it at. Decides only. Runs nothing, writes nothing.
 #
 #   bin/fuzz-due --merged <issue-id>    deliver just merged this issue
-#   bin/fuzz-due --run <id>[,<id>...]   /bloop:auto --next finished, these are what it merged
+#   bin/fuzz-due --run <id>[,<id>...]   /bloop:auto --all finished, these are what it merged
 #   bin/fuzz-due --scheduled            a scheduled run: due when anything merged since the last one
 #   bin/fuzz-due                        the merge count only
 #

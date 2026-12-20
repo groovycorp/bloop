@@ -1,6 +1,6 @@
 ---
 name: reviewer-ui
-description: Reviews what is on screen: typography, colour and contrast, layout, motion and accessibility, from the screenshots in the evidence pack. Never edits code. Called by review.
+description: Reviews typography, contrast, layout, motion and accessibility from screenshots. Never edits code. Called by review.
 ---
 
 # reviewer-ui

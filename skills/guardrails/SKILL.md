@@ -1,6 +1,6 @@
 ---
 name: guardrails
-description: Set up or change a project's guardrails in bloop. Lint, typecheck, format, boundary rules, unit and integration tests, checks.sh, AGENTS.md, CI, task management, git strategy, commitlint, feature flags, secret scanning, dependency audit, Claude hooks, git hooks and the Handdraw board. Use when setting up linting, tests, CI, git hooks, commit conventions, security scanning or agent rules, or when the user says guardrails, set up lint, set up CI, set up tests, add a hook.
+description: Sets up lint, tests, duplicate code and unused code checks, checks.sh, CI, hooks and secret scanning. Use for guardrails, set up lint, CI, add a hook.
 ---
 
 # guardrails
@@ -38,8 +38,8 @@ Work in this order. Anything the user skips gets skipped and recorded, with what
 
 | req | What it sets up | Files produced |
 | --- | --- | --- |
-| 4 | lint, format, typecheck, boundary rules | config for the chosen tools + `.dependency-cruiser.cjs` |
-| 5 | unit tests, integration tests | config for vitest or whatever was chosen + Bruno or MSW |
+| 4 | lint, format, typecheck, boundary rules, duplicate code, unused code and dependencies, the clean code rules | config for the chosen tools + `.dependency-cruiser.cjs` + the `static` section |
+| 5 | unit tests, integration tests | config for vitest or whatever was chosen + Bruno or MSW + the `verification` section |
 | 6 | `checks.sh` | `checks.sh` |
 | 7 | prose and companions | `AGENTS.md`, `.claude/skills/`, `review.risk` and `companions` in config |
 | 8 | CI | `.github/workflows/checks.yml` + a PR title job when squashing |
@@ -57,11 +57,40 @@ Work in this order. Anything the user skips gets skipped and recorded, with what
 
 Templates for every file live in the plugin's `templates/`. Copy and adjust to the answers. Never write one from scratch.
 
+### req 4 and 5 · what the config records
+
+**The clean code rules go in with the lint.** The rows marked `gate` in `${CLAUDE_PLUGIN_ROOT}/references/clean-code.md` are turned on in the lint and typecheck the person picked: tsconfig flags, an empty catch, a floating promise, an ignored Go error, Python's `except: pass`. `references/menus.md` lists the exact rule for each tool under "The clean code rules in the gate". It is not a question. A rule the person refuses goes under **Skipped**, because only `reviewer-code` catches it after that.
+
+**Record every tool picked in `.bloop/config.json`.** `bin/doctor` reads these keys to warn when a tool the gate runs is not installed, and `bin/gate` reads `verification.checks`. Use the words `bin/detect` prints, one tool name per key. A tool `bin/detect` does not know goes in as the name of its command. A step the person skipped has no key.
+
+```json
+"static": {
+  "lint": "biome",
+  "format": "biome",
+  "typecheck": "tsc",
+  "boundary": "dependency-cruiser",
+  "duplicates": "jscpd",
+  "unused": "knip"
+},
+"verification": { "unit": "vitest", "checks": "./checks.sh" }
+```
+
+| Key | Words `bin/detect` uses |
+| --- | --- |
+| `lint` | `biome` · `eslint` · `oxlint` · `ruff` · `golangci-lint` |
+| `format` | `biome` · `prettier` · `ruff` · `gofmt` |
+| `typecheck` | `tsc` · `mypy` |
+| `boundary` | `dependency-cruiser` · `eslint-plugin-boundaries` |
+| `duplicates` | `jscpd` · `dupl` · `pylint` |
+| `unused` | `knip` · `deptry` · `go-mod-tidy` |
+| `unit` | `vitest` · `jest` · `pytest` · `go-test` |
+
 ### req 6 · `checks.sh` is the local = CI promise
 
 `checks.sh` has to be the one thing both a dev machine and CI call. If CI runs anything that is not in `checks.sh`, the promise is broken.
 
 * `./checks.sh` runs static + unit + component. Used on every slice, must run offline
+* Static includes the two hygiene steps, duplicate code and unused code and dependencies. They matter most where review is thin, as in mode `lite` where no person reads the change before it merges, yet every mode runs them. Never drop them to make the gate faster. On a repo that already has code, start them from a ceiling, as `references/menus.md` says under req 4
 * `./checks.sh --e2e` also runs the E2E smoke test. Used before merging
 * The dependency audit is **not in** `checks.sh`, because it needs the network and its result changes on its own even when the code does not
 
@@ -167,7 +196,7 @@ Then ask a fourth: **when may it run without being asked?** Each trigger is its 
 | On | Trigger | What it costs |
 | --- | --- | --- |
 | ✓ | `afterMerge: ["high"]` after a high-risk merge | One run per risky merge, aimed at what it touched. The cheapest useful default |
-| ✗ | `afterAutoNext` at the end of `/bloop:auto --next` | One run per backlog run. Fits a project that clears its backlog with `--next` |
+| ✗ | `afterAutoNext` at the end of `/bloop:auto --all` | One run per board run. Fits a project that clears its backlog with `--all` |
 | ✗ | `everyMerges: <n>` after n merges | Runs grow with the team's pace, not the calendar |
 | ✗ | `schedule: "<cron>"` | A fixed cost every week, whether or not anything merged. A run with nothing new stops at once |
 
@@ -180,7 +209,7 @@ What box 6 Deliver may do on its own, and what it must always ask about.
 ```json
 "deliver": {
   "sync": "rebase",
-  "autoMerge": { "low": true, "medium": false, "high": false },
+  "autoMerge": { "low": true, "medium": true, "high": false },
   "deployCommand": null,
   "rollbackCommand": null,
   "watchFor": ["error rate", "p95 latency"]
@@ -190,90 +219,79 @@ What box 6 Deliver may do on its own, and what it must always ask about.
 | key | What it controls | Default |
 | --- | --- | --- |
 | `sync` | How a branch catches up with the base before merging, `rebase` or `merge` | `rebase` |
-| `autoMerge` | Which `RISK` levels may merge without asking, read from `intake.md` | low only |
+| `autoMerge` | In mode `standard`, which `RISK` levels may merge without asking, read from `intake.md`. `lite` and `strict` do not read it | low and medium |
 | `deployCommand` | The command that ships, when CI does not do it on merge | `null`, meaning CI owns it |
 | `rollbackCommand` | The command that undoes a deploy | `null` |
 | `watchFor` | What `watch` looks at after a deploy | the user's own list |
 
-**`autoMerge` for `high` is refused whatever the config says.** A high-risk change always waits for a person. That is a floor, not a setting, so there is no menu option that turns it off.
+**`autoMerge` for `high` is refused whatever the config says.** In `standard` and `strict` a high-risk change always waits for a person. That is a floor, not a setting, so there is no menu option that turns it off. Only `lite` merges it, with a notice, because a person chose `lite`.
 
-`sync: rebase` means a force-push to the issue's own branch. Say this out loud when writing the section: **the base branch is never force-pushed**, and a branch with open review comments is asked about first, because the push detaches those comments from their commits.
+`sync: rebase` means a force-push to the issue's own branch. Say this out loud when writing the section: **the base branch is never force-pushed**, and the push after a sync happens without asking in every mode. `deliver` names any open review comments in its report, because that push detaches them from their commits.
 
-**`deployCommand` and `rollbackCommand` are never run without the user saying so in that session**, at any `trustLevel`. They go outside this machine and they are hard to undo. The config records the command so nobody has to remember it. It does not grant permission to run it.
+**`deployCommand` and `rollbackCommand` are never run without the user saying so in that session**, in any `mode`. They go outside this machine and they are hard to undo. The config records the command so nobody has to remember it. It does not grant permission to run it.
 
 With `deployCommand: null`, bloop does not ship. CI does, on merge, and `watch` picks up from there. That is the normal case and the recommended one.
 
 ### req 15 · loop limits
 
-Five numbers the whole plugin reads, so nobody hardcodes them.
+The mode, then the numbers the whole plugin reads, so nobody hardcodes them.
 
 ```json
+"mode": "standard",
 "loop": {
-  "maxRounds": 3,
   "baseBranch": "main",
-  "concurrency": 2,
-  "trustLevel": "supervised",
   "revertCeiling": 0.05,
   "trustWindowDays": 30,
   "trustPreviousDays": 30,
-  "trustMinLandings": 5,
-  "autoBudget": 12
+  "trustMinLandings": 5
 }
 ```
 
+`mode` sits at the top level of `.bloop/config.json`, never inside `loop`.
+
 | key | What it controls | Default |
 | --- | --- | --- |
-| `maxRounds` | How many times box 4 Build may correct, and how many review rounds box 5 Review allows, before a human has to look | 3 |
+| `mode` | How far the loop goes without a person: `lite`, `standard` or `strict`. See below | `strict` when missing |
+| `maxRounds` | How many times box 4 Build may correct, and how many review rounds box 5 Review allows, before a human has to look | 5 in `lite`, 3 otherwise |
 | `baseBranch` | What `bin/work` cuts a branch from | `main` |
-| `concurrency` | How many agents run at once, in box 5 Review's lenses and in `fuzz-swarm` | 2 |
-| `trustLevel` | How far the loop may go without a human. See below | `supervised` |
-| `revertCeiling` | The share of landings that may be reverts before `bin/trust` says no | `0.05` |
+| `concurrency` | How many agents run at once, in box 5 Review's lenses and in `fuzz-swarm` | 1 in `lite`, 2 otherwise |
+| `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | no cap in `lite`, 12 otherwise |
+| `revertCeiling` | The share of landings that may be reverts before `bin/trust` stops suggesting a looser mode | `0.05` |
 | `trustWindowDays` | How far back `bin/trust`'s window reaches from today | 30 |
 | `trustPreviousDays` | How long the window before it is | 30 |
 | `trustMinLandings` | How many landings a window needs before it counts at all | 5 |
-| `autoBudget` | How many skill runs one `/bloop:auto` call may make, across every issue it takes, before it stops and reports | 12 |
-| `mode` | `normal`, or `brainrod` for a project that needs no approvals from its owner. See below | `normal` |
+
+**Write `maxRounds`, `concurrency` and `autoBudget` only when the person picks a number of their own.** Left out, they follow the mode. Written in, they win over it. `"$CLAUDE_PLUGIN_ROOT/bin/mode"` prints the numbers in force.
 
 **One number, used in two places.** `maxRounds` caps both the correction ladder in box 4 Build and the review rounds in box 5 Review. Two separate numbers would mean two things to remember and two to tune.
 
-#### `trustLevel`
-
-| Level | What it allows |
-| --- | --- |
-| `supervised` | The default. Every question waits for a person, the merge included |
-| `trusted` | `/bloop:auto` answers the routine questions itself, such as confirming a restate or pushing. The merge still waits for a person |
-| `autonomous` | As `trusted`, and a merge happens on its own when every condition in `deliver` holds. `RISK: high` never does |
-
-`${CLAUDE_PLUGIN_ROOT}/references/trust-levels.md` lists exactly which questions each level answers, which none ever does, and how each answer is recorded. Older configs say `review-before-merge`, `merge-then-review` or `autonomous`. Read them as `supervised`, `trusted` and `autonomous`, and write the new name the next time this section is rewritten.
-
-**Only a human moves this up.** An agent may never raise it, the same rule as `CONFIRMED` and `APPROVED-BY`.
-
-Raise it when two things are true at once: reverts are rare and stable, and box 5 Review has stopped finding things the gate should have caught.
-
 #### `mode`
 
-`normal` follows `trustLevel`. `brainrod` is for a project whose owner wants no approvals at all: bloop asks only to make a request clear, then builds, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops. `${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists what it answers.
+| Mode | What it allows |
+| --- | --- |
+| `lite` | No approvals. bloop builds, reviews, merges and tells. Every check in the gate and every review lens still has to pass. `RISK: high` and an approver's escalation become notices instead of stops |
+| `standard` | A person signs one brief per issue with `/bloop:sign <id> go`: the restate, the plan and the protected paths it writes. A merge happens on its own when every condition in `deliver` holds and `RISK` is `low` or `medium`. `RISK: high` or an escalation waits for `/bloop:sign <id> merge` |
+| `strict` | A person signs the restate, every plan, each protected path and every merge |
 
-Ask it as a menu with `normal ← recommended`. Like `trustLevel`, only a person sets it. `bypass` is never a config value: it lives only in the `/bloop:bypass` and `/bloop:autopilot --bypass` commands a person types.
+In every mode, pushing the issue's branch, opening the draft PR, marking it ready and pushing after a sync just happen. None of them is a question.
 
-**Both conditions are measured, not felt.**
+`${CLAUDE_PLUGIN_ROOT}/references/modes.md` lists exactly which questions each mode answers, which none ever does, and how each answer is recorded.
+
+**Keep a `mode` that is already there.** Run `"$CLAUDE_PLUGIN_ROOT/bin/mode"` first. When `from` is `mode`, the config already holds `lite`, `standard` or `strict`, often written by `npx @groovycorp/bloop init`: do not ask the menu and do not write the key. Only show it, in one line: the mode, and that the person changes it with `npx @groovycorp/bloop mode <mode>` in their own terminal. Ask the menu only when `from` is `default`, `invalid`, `loop.mode` or `loop.trustLevel`, or when the person asked in this session to change the mode.
+
+Ask it as the menu in `references/menus.md`, with `standard ← recommended`. **No mode answers that menu, and only a person sets `mode`.** An agent never writes a looser value than the person picked, and never changes it later. No command runs as another mode for one run: `/bloop:auto` always runs in the mode the config holds.
+
+An older config sets the mode with `loop.trustLevel` or `loop.mode`. When this section is rewritten, write the top-level `mode` the person picks and leave both old keys out. `bin/doctor --dry-run` shows how an older config reads.
+
+**Moving to a looser mode is measured, not felt.**
 
 ```sh
-"$CLAUDE_PLUGIN_ROOT/bin/trust" --for <the level asked for>
+"$CLAUDE_PLUGIN_ROOT/bin/trust"
 ```
 
-It reads the base branch and prints the revert rate of two windows, against `revertCeiling`, and whether each level's bar is met. It writes nothing.
+It reads the base branch, prints the revert rate of two windows against `revertCeiling`, and says whether the evidence would support moving from `strict` to `standard`. It is advice: it writes nothing, exits 0 whenever there is history to measure, and nothing waits on what it says. The second thing to read is `## Why the gate missed this` in `build.md`, which records every `[must]` that review caught and the gate let through.
 
-| Going up to | `bin/trust --for <level>` exits 0 when | Why that bar |
-| --- | --- | --- |
-| `trusted` | the window holds at least `trustMinLandings` landings and its revert rate is under `revertCeiling` | `trusted` never merges on its own. A person still sees every change before `main` does, so one good window is enough |
-| `autonomous` | both the window and the previous one do. Rare **and** stable | `autonomous` merges on its own, so a good month has to be followed by another |
-
-The window ends today and is `loop.trustWindowDays` long. The previous one sits right before it and is `loop.trustPreviousDays` long. Both default to 30. A window with fewer landings than `loop.trustMinLandings`, 5 by default, counts as no evidence either way: the minimum is what stops a short window from passing on luck. `--window`, `--previous`, `--days` and `--min` change them for one run.
-
-The second condition comes from `## Why the gate missed this` in `build.md`, which records every `[must]` that review caught and the gate let through.
-
-When the user asks to raise `trustLevel`, run `bin/trust --for <that level>`, quote its numbers, and say what the recent `## Why the gate missed this` lines show. **Never raise it because the loop has been quiet for a while**, and never raise it yourself.
+When the user asks to loosen the mode, run `bin/trust`, quote its numbers, and say what the recent `## Why the gate missed this` lines show. **Never suggest it because the loop has been quiet for a while**, and never change `mode` yourself.
 
 ### req 9 · task management
 
@@ -326,12 +344,19 @@ Anything unfinished on main sits behind a feature flag. Every flag in `flags.jso
 
 ### req 12 · Claude hooks
 
-This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks.
+This is the project's `.claude/settings.json`, not the `bloop` plugin's own hooks. `${CLAUDE_PLUGIN_ROOT}/templates/claude-settings.json` shows the whole file without the merge rule. The rule below goes in only after a yes to the merge question. Merge into a file that already exists, keeping every key it has.
 
 * `PreToolUse` blocks Write and Edit on protected paths, such as `openapi.yaml`, migrations, generated code and `.bloop/config.json`. Copy `${CLAUDE_PLUGIN_ROOT}/templates/hooks/protect-paths.sh` to `.claude/hooks/protect-paths.sh` and set the protected paths in its `bloop:managed protect-paths` block. It passes a write a person granted with `/bloop:sign <issue-id> write <path>`, and never passes a write to `.bloop/grants.tsv` or a `signatures.md`. Add `.bloop/grants.tsv` to `.gitignore`: a grant is short-lived and belongs to one machine
 * `PostToolUse` regenerates types when `openapi.yaml` changes, on by default. Formatting the file just edited is off by default, because formatting every time can overwrite what the agent did
 * `SessionStart` injects the project's rules and a summary of `ARCHITECTURE.md`
 * `Stop` **must never be set here.** The plugin owns it. Setting it twice runs the gate twice
+* `permissions.allow` holds bloop's merge rule **only when the person says yes to it**. Ask the merge question in `references/menus.md` under req 12, as a question the person answers. No mode answers it, and an earlier yes to anything else is not a yes to this. On a yes, add exactly this string to `permissions.allow`, keeping every rule already there:
+
+  ```
+  Bash("$CLAUDE_PLUGIN_ROOT/bin/ship" --merge *)
+  ```
+
+  It is written the way `deliver` writes the merge, `"$CLAUDE_PLUGIN_ROOT/bin/ship" --merge <issue-id>`, because Claude Code matches a Bash rule against the command text as written: everything before the `*` must match exactly, and the `*` stands in for the issue id. A rule that starts with a `*` would be dropped in auto mode, which is where a chat yes needs it most. On a no, or no answer, leave `permissions` out of the file, or as it was. Never write the rule without that yes, and never write it into the person's own `~/.claude/settings.json`
 
 Warn the user in one sentence that `.claude/settings.json` is code that runs on the machine of everyone who clones this repo, so what goes in has to be readable and must never fetch anything from the network.
 

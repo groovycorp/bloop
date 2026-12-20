@@ -1,13 +1,13 @@
 ---
 name: watch
-description: Checks whether production is behaving after a deploy, against the signals the approver named before the merge. Opens an issue when it is not, and never rolls back on its own. Use after a deploy, or when the user asks is it healthy, did the deploy go well, check production.
+description: Checks production after a deploy against the signals named before merge, and opens an issue when it misbehaves. Use for is it healthy, check production.
 ---
 
 # watch
 
 Box 6 Deliver, the second half. You answer one question: **is production behaving.**
 
-**Output** `deliver.md` at `STATUS: HEALTHY` or `ROLLED-BACK` · an issue when something broke
+**Output** `deliver.md` at `STATUS: HEALTHY` or `ROLLED-BACK` · an issue when something broke · `.bloop/upstream/<id>.md` when the bloop plugin broke it
 
 ## Standing rules
 
@@ -62,7 +62,9 @@ For each signal, in order:
 1. **Say what you saw first**, in one sentence, before any recommendation
 2. Show `deliver.rollbackCommand` in full, with the `what it cannot undo` line from `deliver.md` beside it
 3. Ask. On a yes, run it, then write `ROLLED-BACK-AT`
-4. Open an issue through `/bloop:backlog` with `FR: none` and `KIND: bug`, carrying the signal, the number and the deploy it followed
+4. Ask one question: **does the fix live in this repo, or in the bloop plugin?** `${CLAUDE_PLUGIN_ROOT}/references/upstream.md` says how to tell
+5. In this repo: open an issue through `/bloop:backlog` with `FR: none` and `KIND: bug`, carrying the signal, the number and the deploy it followed
+6. In the plugin, such as a deploy handoff bloop got wrong: `"$CLAUDE_PLUGIN_ROOT/bin/upstream" <slug>` writes `.bloop/upstream/<id>.md`. Put the signal, the number and the deploy in it as evidence. **Never open an issue in `.bloop/issues/` for it**
 
 The new issue goes through boxes 2 to 5 like anything else. **A rollback is not a fix**, and the issue is what remembers that.
 

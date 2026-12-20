@@ -1,13 +1,13 @@
 ---
 name: retro
-description: Closes box 6 Deliver by turning what went wrong into a permanent guardrail, using the correction ladder, and records the numbers from bin/metrics. Use after a deploy is healthy, or when the user says retro, what did we learn, close the issue.
+description: Closes box 6 by turning what went wrong into a permanent guardrail and records the metrics. Use for retro, what did we learn, close the issue.
 ---
 
 # retro
 
 Box 6 Deliver, the last step, and the only one whose output changes the next issue.
 
-**Output** `retro.md` · an issue for every problem seen twice · a guardrail that exists
+**Output** `retro.md` · an issue for every problem seen twice · a guardrail that exists · `.bloop/upstream/<id>.md` for a problem whose fix is in the bloop plugin
 
 ## Standing rules
 
@@ -54,15 +54,18 @@ A problem the gate could never have caught, such as a product decision, still ge
 
 ## Step 2 · Repeated problems get an issue
 
-Seen twice or more, and the fix is bigger than this session?
+Seen twice or more, and the fix is bigger than this session? First, one question:
 
-```
-/bloop:backlog
-```
+**Does the fix live in this repo, or in the bloop plugin?** `${CLAUDE_PLUGIN_ROOT}/references/upstream.md` says how to tell.
 
-`FR: none`, because this came from a retro and not a requirement. Put the id in the table row.
+| The fix is in | What to do |
+| --- | --- |
+| This repo | `/bloop:backlog`, with `FR: none`, because this came from a retro and not a requirement. Put the id in the table row |
+| The plugin | `"$CLAUDE_PLUGIN_ROOT/bin/upstream" <slug>`, which writes `.bloop/upstream/<id>.md`. Fill it in, then put `upstream/<id>` in the table row. **Never open an issue in `.bloop/issues/` for it** |
 
-Set `REPEATS` to the number of such rows. **`bin/job` will not close the issue while one of them has no id.**
+Set `REPEATS` to the number of such rows. **`bin/job` will not close the issue while one of them has no id.** An `upstream/<id>` counts as an id.
+
+A lesson whose fix is in the plugin, even one seen once, gets an upstream file too. That file is the `what was added` of its row.
 
 ## Step 3 · Fix the pictures
 
@@ -104,14 +107,14 @@ Once `bin/job` says `done`, move the folder out of the open issues:
 "$CLAUDE_PLUGIN_ROOT/bin/archive" <issue-id> --apply
 ```
 
-The first call changes nothing and says what would happen. The second moves the folder to the archive, in a commit that holds only the move.
+The first call changes nothing and says what would happen. The second moves the folder to the archive, in a commit that holds only the move. What box 6 wrote after the merge, such as `deliver.md` and this `retro.md`, gets a `chore(bloop): record` commit of its own just before it.
 
-It refuses in five cases. Report the reason and leave the folder where it is:
+It refuses in these cases. Report the reason and leave the folder where it is:
 
 * Not in the main checkout, or not on `loop.baseBranch`. A folder moved on a branch conflicts with the same folder on the base
 * The state is not `done`, `rejected`, or `rolled-back` with a `retro.md`
 * A worktree for the issue still exists
-* The issue folder has uncommitted changes, or something else is staged
+* Something else is staged
 * The archive already holds a folder with that id
 
 **Never move the folder by hand.** The checks above are the reason the script exists.

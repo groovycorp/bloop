@@ -1,6 +1,6 @@
 ---
 name: interview
-description: Interview the user in rounds to sharpen a request before an issue is opened or an FR is added. Asks a round at a time with a progress badge. Use when a request is too vague to act on, before creating an issue from a new intent, or when the user says interview me, pin this down.
+description: Interviews the user in rounds to sharpen a vague request before an issue opens. Use for interview me, pin this down.
 ---
 
 # interview

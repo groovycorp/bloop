@@ -1,6 +1,6 @@
 ---
 name: report
-description: Writes a status report on how the work is going - goals, progress against requirements, capacity, competency, and what the agents did - from bin/metrics --report and bin/status, never from an impression. --proposal adds the decisions a person has to make, with options and a recommendation. Use when the user says report, status, how are we doing, progress report, weekly update, or write a proposal.
+description: Status report from bin/metrics and bin/status, never from impressions. --proposal adds decisions. Use for report, status, how are we doing.
 ---
 
 # report
@@ -74,7 +74,7 @@ Add `## Asks` after the bottom line. One decision each:
 
 * Every option's effect cites a number from the report above it, such as the pace or the projected date
 * An option the numbers cannot support says so: "no evidence it can"
-* Typical asks: cut or move a requirement to land the goal date · approve a plan that waits on a person · raise `loop.trustLevel`, which needs `bin/trust` and its revert rate beside the change failure rate, never throughput alone
+* Typical asks: cut or move a requirement to land the goal date · approve a plan that waits on a person · move the project to a looser `mode`, which needs `bin/trust` and its revert rate beside the change failure rate, never throughput alone
 
 ## Step 3 · Check it
 

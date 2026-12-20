@@ -1,6 +1,6 @@
 ---
 name: contract
-description: Create or change a project's contract in bloop. Builds openapi.yaml from an interview, sets up an API preview, writes the data model and external contracts, generates types for the frontend, and sets up DESIGN.md and storybook. Use when creating or changing an API contract, openapi spec, data model or external contract, or when the user says contract, edit openapi, add an endpoint, data model.
+description: Creates or changes the contract, meaning openapi.yaml, the data model, external contracts and DESIGN.md. Use for contract, edit openapi, add an endpoint.
 ---
 
 # contract

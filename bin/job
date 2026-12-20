@@ -14,9 +14,18 @@
 #   bin/job --dir <id>   print the absolute path of the issue's folder, in the main checkout
 #   bin/job <issue-id>   JSON for a single issue, open or archived
 #
+# The JSON for the whole board carries "mode": the project's mode and the loop
+# numbers in force, as bin/mode reads them. references/modes.md says what each
+# mode answers.
+#
 # The board is a view, never the truth. It is rebuilt from the files every time
 # and gitignored, because folders moved on two branches do not merge.
+#
+# .bloop/upstream/ holds problems whose fix is in the bloop plugin. They are
+# never issues of this project, so nothing here lists, counts or runs them.
 set -u
+
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
 
 # The main checkout, even when called from inside a worktree: issue files live
 # only there. git lists the main worktree first.
@@ -45,6 +54,11 @@ ISSUES_DIR=$(tm issuesDir); [ -n "$ISSUES_DIR" ] || ISSUES_DIR=.bloop/issues
 # Both sit beside the issues folder, so a board symlink is always ../../<issues>/<id>
 ARCHIVE_DIR="$(dirname "$ISSUES_DIR")/archive"
 BOARD_DIR="$(dirname "$ISSUES_DIR")/board"
+UPSTREAM_DIR=.bloop/upstream
+
+# lite, standard or strict, with its loop numbers. bin/mode is the one reader
+MODE_JSON=$("$HERE/mode")
+MODE=$(printf '%s' "$MODE_JSON" | sed -n 's/^{"mode":"\([a-z]*\)".*/\1/p')
 
 if [ "$PROVIDER" != local ]; then
   printf 'bloop: provider is %s, so the issues do not live in this repo\n' "$PROVIDER" >&2
@@ -87,7 +101,10 @@ classify() {
     BOX=2; STATE=awaiting-restate; NEXT='write restate.md saying what we agreed to build'; return
   fi
 
-  if [ "$(header "$d/restate.md" CONFIRMED)" != yes ]; then
+  # standard signs the restate and the plan together, on brief.md, so an
+  # unconfirmed restate goes straight on to box 3 Planning there
+  CONFIRMED=$(header "$d/restate.md" CONFIRMED)
+  if [ "$CONFIRMED" != yes ] && [ "$MODE" != standard ]; then
     BOX=2; STATE=awaiting-human; NEXT="have a human read restate.md, then type /bloop:sign $(basename "$d") restate"; return
   fi
 
@@ -102,8 +119,24 @@ classify() {
     BOX=3; STATE=bad-context; NEXT="paths cited in Context do not exist:$BAD, have /bloop:plan fix them"; return
   fi
 
-  if [ "$(header "$d/spec.md" APPROVED)" != yes ]; then
-    BOX=3; STATE=awaiting-approval; NEXT="have a human read spec.md, then type /bloop:sign $(basename "$d") plan. /bloop:plan self-approves when risk is low"; return
+  APPROVED=$(header "$d/spec.md" APPROVED)
+  if [ "$MODE" = standard ] && { [ "$CONFIRMED" != yes ] || [ "$APPROVED" != yes ]; }; then
+    if [ ! -f "$d/brief.md" ]; then
+      BOX=3; STATE=awaiting-brief; NEXT='run /bloop:plan to write brief.md, the one page a person signs'; return
+    fi
+    BOX=3; STATE=awaiting-go
+    NEXT="have a person read brief.md, then type /bloop:sign $(basename "$d") go, or /bloop:sign --all go for every brief that waits"
+    return
+  fi
+
+  if [ "$APPROVED" != yes ]; then
+    BOX=3; STATE=awaiting-approval
+    if [ "$MODE" = lite ]; then
+      NEXT='run /bloop:plan. In lite, /bloop:auto answers the approval'
+    else
+      NEXT="have a person read spec.md, then type /bloop:sign $(basename "$d") plan"
+    fi
+    return
   fi
 
   # Finished slices are the rows in build.md's table that carry a commit sha.
@@ -156,6 +189,9 @@ classify() {
     if grep -qx 'VERDICT: CHANGES' "$d"/review/round-"$ROUND"/review-*.md 2>/dev/null; then
       BOX=5; STATE=changes-requested
       NEXT="round $ROUND asked for changes, run /bloop:build then /bloop:review again"
+    elif [ "$MODE" = lite ] && lite_lenses_passed "$d/review/round-$ROUND"; then
+      # lite has no approver: the lenses it needs passing is the decision
+      box6 "$d"
     else
       BOX=5; STATE=reviewing; NEXT="round $ROUND under review"
     fi
@@ -174,6 +210,17 @@ classify() {
       fi ;;
     *) BOX=5; STATE=bad-decision; NEXT='decision.md does not start with APPROVE or ESCALATE' ;;
   esac
+}
+
+# lite's review: reviewer-code always, reviewer-security when SURFACES names
+# security, which restate sets for auth, permissions, secrets and payments.
+# Called once every verdict in the round is PASS
+lite_lenses_passed() {
+  [ -f "$1/review-code.md" ] || return 1
+  case "$SURFACES" in
+    *security*) [ -f "$1/review-security.md" ] || return 1 ;;
+  esac
+  return 0
 }
 
 # Box 6 Deliver. deliver.md carries the run, retro.md closes the issue.
@@ -278,14 +325,15 @@ route() {
         SKILL=restate
       fi ;;
     needs-info|awaiting-restate|awaiting-human|bad-intake) SKILL=restate ;;
-    awaiting-plan|awaiting-approval|bad-context) SKILL=plan ;;
+    awaiting-plan|awaiting-brief|awaiting-approval|bad-context) SKILL=plan ;;
     planned|building|changes-requested) SKILL=build ;;
     built|reviewing|bad-verdict) SKILL=review ;;
     approved|delivering) SKILL=deliver ;;
     deployed) SKILL=watch ;;
     merged|watched|retro-open) SKILL=retro ;;
     rolled-back) if [ -f "$d/retro.md" ]; then SKILL=''; else SKILL=retro; fi ;;
-    # blocked, escalated, bad-decision, bad-deliver need a person. done and rejected are over
+    # awaiting-go, blocked, escalated, bad-decision, bad-deliver need a person.
+    # done and rejected are over
     *) SKILL='' ;;
   esac
 
@@ -343,14 +391,24 @@ emit_one() {
   printf '      "slices": { "total": %s, "done": %s },\n' "${SLICES:-0}" "${DONE:-0}"
   printf '      "round": %s,\n' "${ROUND:-0}"
   printf '      "reviewer": %s,\n' "$(jstr "$REVIEWER")"
+  printf '      "column": %s,\n' "$(jstr "$(board_group)")"
   printf '      "files": %s,\n' "$(jstr "$(echo "$files" | sed 's/ *$//')")"
   printf '      "next": %s\n' "$(jstr "$NEXT")"
   printf '    }'
 }
 
+# Never the upstream folder, even when issuesDir is set to its parent
 list_dirs() {
   [ -d "$1" ] || return 0
-  find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort
+  find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | while IFS= read -r d; do
+    [ "${d#./}" = "$UPSTREAM_DIR" ] || printf '%s\n' "$d"
+  done
+}
+
+# An id that names a plugin problem gets told where it is, not "no issue named"
+not_an_issue() {
+  [ -f "$UPSTREAM_DIR/$1.md" ] || return 1
+  printf 'bloop: %s is a plugin problem in %s/, not an issue of this project. bin/doctor --upstream drafts it for groovycorp/bloop\n' "$1" "$UPSTREAM_DIR" >&2
 }
 
 # The board folder an issue belongs in. Every folder is numbered so ls keeps this
@@ -358,10 +416,13 @@ list_dirs() {
 # numbers match the box numbers, then the closed ones.
 board_group() {
   if [ -n "$WAITING" ]; then echo 0-waiting; return; fi
-  # A low-risk plan approves itself, so nobody is waiting on it
-  if [ "$STATE" = awaiting-approval ] && [ "$RISK" != low ]; then echo 0-waiting; return; fi
+  # lite answers the restate and the plan through /bloop:auto, so nobody waits
+  # on them there. In strict a person signs both, whatever the plan's RISK
   case "$STATE" in
-    needs-info|awaiting-human|escalated|blocked) echo 0-waiting ;;
+    awaiting-human|awaiting-approval) [ "$MODE" = lite ] || { echo 0-waiting; return; } ;;
+  esac
+  case "$STATE" in
+    needs-info|awaiting-go|escalated|blocked) echo 0-waiting ;;
     bad-*) echo 1-broken ;;
     done) echo 7-done ;;
     # Rolled back with its retro written: nothing left but the archive
@@ -429,6 +490,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ -n "$ONE" ] && [ "${ISSUES_DIR#./}/$ONE" = "$UPSTREAM_DIR" ]; then
+  printf 'bloop: %s/ holds plugin problems, not an issue\n' "$UPSTREAM_DIR" >&2
+  exit 1
+fi
+
 if [ "$BOARD" = 1 ]; then
   build_board
   exit 0
@@ -453,7 +519,7 @@ if [ "$DIRONLY" = 1 ]; then
   [ -n "$ONE" ] || { printf 'usage: bin/job --dir <issue-id>\n' >&2; exit 64; }
   if [ -d "$ISSUES_DIR/$ONE" ]; then printf '%s/%s/%s\n' "$ROOT" "$ISSUES_DIR" "$ONE"
   elif [ -d "$ARCHIVE_DIR/$ONE" ]; then printf '%s/%s/%s\n' "$ROOT" "$ARCHIVE_DIR" "$ONE"
-  else printf 'bloop: no issue named %s\n' "$ONE" >&2; exit 1
+  else not_an_issue "$ONE" || printf 'bloop: no issue named %s\n' "$ONE" >&2; exit 1
   fi
   exit 0
 fi
@@ -464,7 +530,7 @@ if [ -n "$ONE" ]; then
   elif [ -d "$ARCHIVE_DIR/$ONE" ]; then
     D="$ARCHIVE_DIR/$ONE"; ARCH=true
   else
-    printf 'bloop: no issue named %s in %s or %s\n' "$ONE" "$ISSUES_DIR" "$ARCHIVE_DIR" >&2
+    not_an_issue "$ONE" || printf 'bloop: no issue named %s in %s or %s\n' "$ONE" "$ISSUES_DIR" "$ARCHIVE_DIR" >&2
     exit 1
   fi
   printf '{\n  "issues": [\n'; emit_one "$D" "$ARCH"; printf '\n  ]\n}\n'
@@ -491,10 +557,10 @@ done
 
 if [ "$BRIEF" = 1 ]; then
   if [ "$TOTAL" = 0 ]; then
-    printf 'bloop: no open issues in %s · archived %s\n' "$ISSUES_DIR" "$ARCHIVED"
+    printf 'bloop: no open issues in %s · archived %s · mode %s\n' "$ISSUES_DIR" "$ARCHIVED" "$MODE"
   else
-    printf 'bloop: %s issues · ready to continue %s · waiting on a human %s · broken %s · in box 6 %s · done %s · rejected %s · archived %s\n' \
-      "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED"
+    printf 'bloop: %s issues · ready to continue %s · waiting on a human %s · broken %s · in box 6 %s · done %s · rejected %s · archived %s · mode %s\n' \
+      "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED" "$MODE"
   fi
   exit 0
 fi
@@ -504,6 +570,7 @@ printf '  "root": %s,\n' "$(jstr "$ROOT")"
 printf '  "provider": %s,\n' "$(jstr "$PROVIDER")"
 printf '  "issuesDir": %s,\n' "$(jstr "$ISSUES_DIR")"
 printf '  "archiveDir": %s,\n' "$(jstr "$ARCHIVE_DIR")"
+printf '  "mode": %s,\n' "$MODE_JSON"
 printf '  "counts": { "total": %s, "open": %s, "blocked": %s, "broken": %s, "ready": %s, "done": %s, "rejected": %s, "archived": %s },\n' \
   "$TOTAL" "$OPEN" "$BLOCKED" "$BROKEN" "$READY" "$CLOSED" "$REJECTED" "$ARCHIVED"
 printf '  "issues": [\n'

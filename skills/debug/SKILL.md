@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Finds the root cause of a bug and proves it, without fixing anything. Builds a feedback loop that goes red, tests falsifiable hypotheses one at a time, then writes debug.md and a failing check for box 2 Issue/Story/Task. Use when a bug is reported, when box 4 Build runs out of rounds without knowing why, when watch sees a bad signal, or when the user says debug, diagnose, why is this broken, find the cause.
+description: Proves a bug's root cause without fixing it, leaving debug.md and a failing check. Use for debug, diagnose, why is this broken.
 ---
 
 # debug
@@ -9,7 +9,7 @@ Box 2 Issue/Story/Task, before `restate`. You find out why something is broken a
 
 The fix goes through box 3 Planning to box 5 Review like any other work. That way a bug fix gets the same gates as a feature, and the check you leave behind is the first slice of the plan.
 
-**Output** `.bloop/issues/<id>/debug.md` · `.bloop/issues/<id>/repro/`, holding the failing check and its raw red output
+**Output** `.bloop/issues/<id>/debug.md` · `.bloop/issues/<id>/repro/`, holding the failing check and its raw red output · `.bloop/upstream/<id>.md` when the cause is in the bloop plugin
 
 ## Standing rules
 
@@ -93,7 +93,7 @@ Save the raw red output to `.bloop/issues/<id>/repro/red.txt`.
 
 Compare the red output with what was reported: the same error, the same wrong value, the same screen.
 
-A loop that goes red for a different reason has found a different bug. Fixing that one leaves the reported one alive. Write it under `## Not covered`, open an issue for it through `/bloop:backlog` when it is real, and go back to step 2.
+A loop that goes red for a different reason has found a different bug. Fixing that one leaves the reported one alive. Write it under `## Not covered`, and when it is real, record it where its fix lives, as step 6 says: an issue through `/bloop:backlog`, or an upstream file. Then go back to step 2.
 
 Fill in `## Report` and `## Feedback loop`.
 
@@ -119,7 +119,7 @@ For a performance bug, record a baseline before the first probe. Each probe is t
 
 Every hypothesis in the round falsified? That is one round. Write a new set, using what the falsified ones ruled out, and add 1 to `ROUNDS`.
 
-**`ROUNDS` reaches `loop.maxRounds` with nothing confirmed?** Stop. Set `STATUS: BLOCKED` and write what was ruled out. Several rounds of wrong guesses mean the model of the system is wrong, and a human has to look. **Never start another round.**
+**`ROUNDS` reaches `maxRounds` from `"$CLAUDE_PLUGIN_ROOT/bin/mode"` with nothing confirmed?** Stop. Set `STATUS: BLOCKED` and write what was ruled out. Several rounds of wrong guesses mean the model of the system is wrong, and a human has to look. **Never start another round.**
 
 ## Step 6 · Root cause, and the check that proves it
 
@@ -132,6 +132,15 @@ Then write the regression check:
 3. Copy it to `repro/<path>.txt`, mirroring where it belongs in the repo. Write `<path>` into `CHECK`. The `.txt` suffix matters: without it a test runner that globs the whole repo picks up a check that is red by design, and `checks.sh` fails for everyone
 
 **No good seam?** Say so under `## Where the check goes`. That is itself a finding, because the shape of the code hides this bug from tests. Box 3 Planning has to decide whether to change the shape.
+
+### Does the fix live in this repo, or in the bloop plugin?
+
+Ask it once the cause is confirmed. `${CLAUDE_PLUGIN_ROOT}/references/upstream.md` says how to tell.
+
+| The cause is in | What to do |
+| --- | --- |
+| This repo | Carry on to step 7 |
+| The plugin | `"$CLAUDE_PLUGIN_ROOT/bin/upstream" <slug>`, which writes `.bloop/upstream/<id>.md`. Copy the root cause and the red output into it as evidence, and write its id into `## Root cause`. **Never open an issue in `.bloop/issues/` for it.** This issue stays open only for a workaround this repo can carry, and `restate` decides that |
 
 ## Step 7 · Why the gate missed this
 
@@ -165,6 +174,7 @@ Run `bin/job <issue-id>` again, then hand over.
 | --- | --- |
 | A bug report, `watch` or `fuzz-swarm` | `/bloop:restate <issue-id>`. It reads `debug.md`, and still decides whether the fix is worth doing |
 | box 4 Build's correction ladder | `/bloop:build <issue-id>`. Say which row of the ladder the root cause points to |
+| Any of these, with the cause in the plugin | `/bloop:restate <issue-id>`. Name the upstream file. Restate keeps a workaround or rejects the issue with `upstream/<id>` as the reason |
 
 **Box 2 Issue/Story/Task · debugged** `<issue-id>` · `STATUS: <status>` · `ROUNDS: <n>`
 

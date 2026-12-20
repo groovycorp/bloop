@@ -1,12 +1,16 @@
 flowchart TD
-  A["bin/trust"] --> B["read loop.baseBranch<br/>and loop.revertCeiling"]
+  A["bin/trust"] --> B["read loop.baseBranch, loop.revertCeiling<br/>and the mode from bin/mode"]
   B --> C{"the base branch<br/>has commits?"}
-  C -- "no" --> X["fail: nothing to measure yet"]
+  C -- "no" --> X["exit 1: nothing to measure yet"]
   C -- "yes" --> D["count landings with --first-parent<br/>one entry per merge or squash"]
   D --> E["count reverts and hotfixes<br/>in the same window"]
   E --> F["repeat for the window before it"]
-  F --> G["print JSON on stdout,<br/>the sentences on stderr"]
-  G --> H{"both windows<br/>under the ceiling?"}
-  H -- "no" --> Q["exit 1: trustLevel stays<br/>where it is"]
-  H -- "yes" --> P["exit 0: the revert condition<br/>for raising trustLevel is met"]
-  P --> R["a human still decides,<br/>and this is one condition of two"]
+  F --> H{"mode strict, and both windows<br/>under the ceiling?"}
+  H -- "yes" --> P["advice: the evidence would<br/>support standard"]
+  H -- "no" --> K{"mode standard or lite, and the<br/>window over the ceiling?"}
+  K -- "yes" --> Q["advice: consider moving<br/>back to strict"]
+  K -- "no" --> S["advice: the mode fits<br/>the evidence so far"]
+  P --> G["print JSON on stdout,<br/>the sentences on stderr, exit 0"]
+  Q --> G
+  S --> G
+  G --> R["advice only: a person<br/>changes mode, never bin/trust"]

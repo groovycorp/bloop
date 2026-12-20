@@ -65,7 +65,7 @@ A script that only reads needs no `--dry-run`, because reading is already the sa
 
 ## Comments
 
-Write only the **why the code cannot show, in one line**. The full rules are in `${CLAUDE_PLUGIN_ROOT}/references/comment-rules.md`, and `clean-comment` inspects them before every commit.
+Write only the **why the code cannot show, in one line**. The full rules are in `${CLAUDE_PLUGIN_ROOT}/references/comment-rules.md`, and `clean-code` checks them before every commit.
 
 ## The `shortcut:` marker
 
@@ -75,6 +75,6 @@ A deliberate shortcut that knows its own ceiling leaves a comment in this shape.
 // shortcut: handles up to 100 items per order, switch to batch insert above that
 ```
 
-**Only a complete marker survives**: it names both the ceiling and the trigger to revisit, separated by a comma. An incomplete one is an excuse. `clean-comment` deletes those, and `checks.sh` enforces the shape.
+**Only a complete marker survives**: it names both the ceiling and the trigger to revisit, separated by a comma. An incomplete one is an excuse. `clean-code` deletes those, and `checks.sh` enforces the shape.
 
 This marker survives strict comment rules because its shape is machine-checkable. It is not prose that needs judgement, it is data that can be enforced.
