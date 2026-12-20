@@ -174,9 +174,9 @@ npm package มีแค่ตัวติดตั้ง ส่วนตัว 
 
 ## D. ลด skill
 
-* ยุบตัวขับเหลือ `/bloop:auto` ตัวเดียว: `<id>` สำหรับ issue เดียว, `--next` สำหรับทั้ง board และ `--all` แทน `autopilot` ส่วน mode เป็นตัวตัดสินว่าจะถามอะไร ไม่ต้องมีคำสั่งแยกต่อโหมดอีก
+* ยุบตัวขับเหลือ `/bloop:auto` ตัวเดียว: `<id>` สำหรับ issue ที่ระบุ, `--next` สำหรับ issue ถัดไปหนึ่งใบ และ `--all` สำหรับทั้ง board แทน `autopilot` ส่วน mode เป็นตัวตัดสินว่าจะถามอะไร ไม่ต้องมีคำสั่งแยกต่อโหมดอีก
 * skill ที่เรียกจาก skill อื่นเท่านั้น (`write-spec`, `slice-plan`, `plan-route`, `prototyping`, `external-contract`, `write-check`, `evidence-pack`) ย้ายไปเป็นไฟล์ใน `references/` ของ skill แม่ จะได้ไม่กิน token ทุก session
-* เป้าคือเหลือราว 12 skill และ always-on ต่ำกว่า 1,200 token วัดด้วย `claude plugin details`
+* เป้าคือ always-on ต่ำกว่า 1,200 token วัดด้วย `claude plugin details` ผลจริงคือเหลือ 22 skill และราว 1,037 token ซึ่งผ่านเป้า token แล้ว จำนวน skill เลยไม่ต้องลดลงถึงราว 12 ตามที่ตั้งไว้ตอนแรก
 
 ## E. ตัวตรวจ code ซ้ำและ dependency ที่ไม่ได้ใช้
 
@@ -355,3 +355,11 @@ flag ของ `jscpd`, `knip`, `deptry` และ `pnpm dedupe --check` เช�
 2. ชื่อ npm package: `@groovycorp/bloop`, `create-bloop` (ใช้เป็น `npm create bloop`) หรือชื่ออื่น ชื่อไหนว่างอยู่ยังไม่ได้เช็ก
 3. issue ของ upstream ให้ร่างเป็น GitHub issue แล้วรอ yes หรือเก็บไว้เป็นไฟล์ในเครื่องอย่างเดียว
 4. `feat/modes` ที่ยังไม่ merge (เพิ่ง rename `brainrod` เป็น `brainrot`) จะ merge ก่อนแล้วค่อยรื้อทับ หรือรื้อต่อบน branch นี้เลย
+
+## สิ่งที่ตัดสินแล้วหลังทำเฟส 1–7
+
+1. `--next` ทำ issue ถัดไปหนึ่งใบ ส่วน `--all` ทำทั้ง board ตามที่เขียนไว้ในข้อ D
+2. `strict` merge ได้ด้วย `/bloop:sign <id> merge` เท่านั้น ต่อให้มี allow rule ก็ตาม `bin/ship` ไม่ยอม merge ถ้า `decision.md` ยังไม่มีใคร sign ส่วนใน `standard` allow rule ยังใช้ได้เหมือนเดิม
+3. เหลือ 22 skill แต่ always-on ผ่านเป้า token แล้ว
+4. grant ของ `go` อยู่ได้ 24 ชั่วโมง ส่วน `autoBudget` คุมทั้งรอบของ `--all`
+5. PR #11 ของ `feat/modes` merge เข้า `main` ไปแล้ว ส่วน commit `5282dc1` ที่ push ตามมาทีหลังจะเข้า `main` ไปพร้อมกับ PR ของ `feat/overhaul`
